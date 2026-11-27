@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1015"><title>HYPER-CORE // 超频核心</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#reactor" aria-label="超频核心首页"><span class="brand-mark">H<span>+</span></span><span>HYPER<span class="brand-light">-CORE</span><small>超频核心 / REACTOR SYSTEMS</small></span></a>
+  <nav aria-label="主要视图"><button class="nav-item active" data-view="reactor"><span>01</span> 反应堆</button><button class="nav-item" data-view="talents"><span>02</span> 神经网络 <i id="talent-dot"></i></button><button class="nav-item" data-view="codex"><span>03</span> 模块图鉴</button></nav>
+  <div class="header-tools"><span class="build-tag">CORE PROTOTYPE <b>v0.1</b></span><button id="sound-toggle" class="icon-button" title="切换合成音效" aria-label="开启音效">♫</button><button id="help-button" class="icon-button" title="操作与原型说明" aria-label="操作说明">?</button></div>
+</header>
+<main>
+<section id="reactor-view" class="reactor-layout">
+  <aside class="panel inventory-panel">
+    <div class="panel-heading"><span class="eyebrow">MODULE BAY</span><span class="status-dot"></span></div>
+    <h2>模块仓库 <span id="inventory-count">00</span></h2>
+    <p class="muted small">选取模块，点击空格部署。</p>
+    <div class="inventory-tabs"><span class="active">可用模块</span><button id="codex-link">全部蓝图 ↗</button></div>
+    <div id="inventory" class="inventory-list"></div>
+    <div class="bay-bottom"><div class="key-row"><kbd>R</kbd><span>旋转选中模块</span></div><div class="key-row"><span class="mouse-icon">↖</span><span>右键回收 · 拖拽移动</span></div><button class="text-button" id="starter-button">↺ 恢复启动布局</button></div>
+  </aside>
+  <section class="reactor-center">
+    <div class="section-title"><div><span class="eyebrow">CONTAINMENT CHAMBER</span><h1>反应堆控制台 <span id="state-label">待机</span></h1></div><div class="round-counter"><span>SEQUENCE</span><b id="round-number">01</b><small>/ 12</small></div></div>
+    <div class="mission-strip"><div class="mission-score"><span>本轮产能</span><strong id="score">0</strong></div><div class="quota-wrap"><div><span>目标指标</span><b id="quota">100</b></div><div class="progress-track"><div id="quota-bar"></div></div></div><div class="timer"><span>爆发倒计时</span><b id="timer">15.00<small>s</small></b></div></div>
+    <div class="chamber" id="chamber"><div class="chamber-meta"><span><i class="status-dot"></i> <span id="board-state">SYSTEM READY</span></span><span id="grid-size">5 × 5 GRID</span></div>
+      <div class="board-shell"><div class="axis-x" id="axis-x"></div><div class="axis-y" id="axis-y"></div><div class="board" id="board" aria-label="反应堆模块棋盘"><div class="grid-cells" id="grid-cells"></div><canvas id="effects" aria-hidden="true"></canvas></div></div>
+      <div class="chamber-footer"><span><i class="legend-dot cyan"></i> 发射 / 流控 <i class="legend-dot lime"></i> 数值增强 <i class="legend-dot amber"></i> 能量收集</span><span id="live-orbs">00 ACTIVE PULSES</span></div>
+    </div>
+    <div class="control-deck"><div class="speed-control" aria-label="模拟倍速"><span>速度</span><button class="active" data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="5" id="speed5" title="天赋：时间压缩">5× <small>⌑</small></button><button id="instant-button" title="天赋：瞬时演算">瞬时 <small>⌑</small></button></div><button id="launch-button" class="primary-button"><span>▶</span> 启动反应堆 <kbd>SPACE</kbd></button><button id="pause-button" class="icon-button" hidden title="暂停" aria-label="暂停模拟">Ⅱ</button></div>
+    <div class="interaction-hint"><span>↖ <b>悬停</b> 释放冷却脉冲</span><span>◎ <b>按住左键</b> 展开引力超频场</span><span class="dim">布局在每轮之间保留</span></div>
+  </section>
+  <aside class="right-column">
+    <section class="panel telemetry-panel"><div class="panel-heading"><span class="eyebrow">REACTOR TELEMETRY</span><span class="tiny-tag">LIVE</span></div><h2>系统遥测</h2><div class="reactor-status"><span class="radar-icon">◎</span><div><strong id="system-status">等待点火</strong><small id="system-sub">所有子系统已就绪</small></div></div><div class="stat-row"><span>链路触发</span><b id="trigger-count">0</b></div><div class="stat-row"><span>收集脉冲</span><b id="collect-count">0</b></div><div class="stat-row"><span>峰值脉冲</span><b id="peak-value">0</b></div><div class="stat-row"><span>熔断事件</span><b id="overheat-count">0</b></div><div class="heat-heading"><span>最高模块温度</span><b id="heat-value">0<small> / 100</small></b></div><div class="heat-track"><div id="heat-bar"></div></div><div class="energy-heading"><span>◎ 超频能量</span><b id="energy-value">100%</b></div><div class="energy-track"><div id="energy-bar"></div></div></section>
+    <section class="panel inspector-panel"><div class="panel-heading"><span class="eyebrow">MODULE INSPECTOR</span><span id="inspect-id">M04</span></div><div class="inspector-title"><div class="inspector-symbol" id="inspect-icon"></div><div><h2 id="inspect-name">棱镜倍增器</h2><span id="inspect-rarity" class="rarity-tag">普通 · 数值增强</span></div></div><p id="inspect-desc"></p><div class="module-specs"><div><span>触发热量</span><b id="inspect-heat">+2 / 次</b></div><div><span>占用格数</span><b>1 × 1</b></div></div><div id="inspect-actions" class="inspect-actions"><button id="rotate-button">↻ 旋转</button><button id="remove-button">↗ 回收</button></div><div id="inspect-hint" class="inspector-hint">点击模块查看信息，空格部署。</div></section>
+    <section class="darkmatter-card"><div><span class="eyebrow">PERSISTENT RESOURCE</span><div class="dm-title">✧ 暗物质 <b id="dm-count">0</b></div></div><button id="talents-link" aria-label="打开天赋网络">↗</button><div class="dm-footer"><span>本局预计回收</span><b id="dm-estimate">+0</b></div></section>
+  </aside>
+</section>
+<section id="talents-view" class="secondary-view" hidden><div class="secondary-heading"><div><span class="eyebrow">NEURAL NETWORK / META PROGRESSION</span><h1>每次停机，都是进化。</h1><p>将暗物质投入新的蓝图。升级在下一局生效，已解锁的倍速立即可用。</p></div><div class="resource-pill">✧ <b id="talent-dm">0</b> 暗物质</div></div><div class="talent-summary" id="talent-summary"></div><div class="talent-branches" id="talent-tree"></div><div class="secondary-footer"><span>核心原型实现 20 个有效天赋节点，验证 4 条成长分支。</span><button id="new-run-talents" class="primary-button">开启新一局 ↗</button></div></section>
+<section id="codex-view" class="secondary-view" hidden><div class="secondary-heading"><div><span class="eyebrow">TECHNICAL ARCHIVE / 16 MODULES</span><h1>一块模块，无限可能。</h1><p>方向由箭头表示。倍增、加算与光环可以串联；没有收集器的链路不会得分。</p></div><button id="back-reactor" class="secondary-button">返回反应堆 ↗</button></div><div class="codex-grid" id="codex-grid"></div></section>
+</main>
+<footer class="page-footer"><span><i class="status-dot"></i> LOCAL SIMULATION <span class="footer-divider">/</span> 无服务器 · 本地存档</span><span id="save-status">存档就绪</span><span>HYPER-CORE <span class="dim">//</span> 超频核心</span></footer>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog id="result-dialog"><div id="result-content"></div></dialog>
+<dialog id="help-dialog"><button class="dialog-close" id="close-help" aria-label="关闭说明">×</button><span class="eyebrow">QUICK OPERATING MANUAL</span><h2>构筑一条能量链。</h2><p>发射器 → 增强模块 → 收集器。点击仓库模块，再点击棋盘；直接拖拽也可以。替换时原模块返回仓库。</p><div class="help-steps"><div><b>01 / 构筑</b><p>部署质能加法器到初始路径上，立刻看见产能提升。R 旋转，右键回收，Esc 取消选择。</p></div><div><b>02 / 爆发</b><p>空格启动 15 秒反应。悬停模块瞬降 15 热量；按住棋盘开启半径 1.5 格超频场，加快发射、冷却并增强产出。空格可暂停。</p></div><div><b>03 / 进化</b><p>达标后从三个模块中任选一个，盘面保留。未达标或主动撤离，按总得分兑换暗物质，再升级天赋开启新局。</p></div></div><label class="setting-row"><input type="checkbox" id="scientific-toggle"> 全科学计数法（≥ 1,000）</label><div class="help-note">纯网页核心原型 · 16 模块 / 12 轮 / 20 天赋。天赋网络为 96 节点规划的验证子集；不包含 Steam、云存档、13–20 轮无尽模式。存档使用 localStorage 主备份与校验。</div><div class="help-actions"><button id="export-save" class="secondary-button">导出存档</button><label class="secondary-button import-label">导入存档<input type="file" id="import-save" accept=".json,application/json" hidden></label><button id="abandon-button" class="danger-button">提取并结束本局</button></div></dialog>
+<script src="data.js"></script><script src="core.js"></script><script src="app.js"></script>
+</body></html>
