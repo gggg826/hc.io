@@ -4,7 +4,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#reactor" aria-label="超频核心首页"><span class="brand-mark">H<span>+</span></span><span>HYPER<span class="brand-light">-CORE</span><small>超频核心 / REACTOR SYSTEMS</small></span></a>
-  <nav aria-label="主要视图"><button class="nav-item active" data-view="reactor"><span>01</span> 反应堆</button><button class="nav-item" data-view="talents"><span>02</span> 神经网络 <i id="talent-dot"></i></button><button class="nav-item" data-view="codex"><span>03</span> 模块图鉴</button></nav>
+  <nav aria-label="主要视图"><button class="nav-item active" data-view="reactor" aria-pressed="true"><span>01</span> 反应堆</button><button class="nav-item" data-view="talents" aria-pressed="false"><span>02</span> 神经网络 <i id="talent-dot"></i></button><button class="nav-item" data-view="codex" aria-pressed="false"><span>03</span> 模块图鉴</button><button id="guide-nav" class="nav-item" data-view="guide" aria-pressed="false"><span>04</span> 玩法说明</button></nav>
   <div class="header-tools"><span class="build-tag">CORE PROTOTYPE <b>v0.1</b></span><button id="sound-toggle" class="icon-button" title="切换合成音效" aria-label="开启音效">♫</button><button id="help-button" class="icon-button" title="操作与原型说明" aria-label="操作说明">?</button></div>
 </header>
 <main>
@@ -35,6 +35,35 @@
 </section>
 <section id="talents-view" class="secondary-view" hidden><div class="secondary-heading"><div><span class="eyebrow">NEURAL NETWORK / META PROGRESSION</span><h1>每次停机，都是进化。</h1><p>将暗物质投入新的蓝图。升级在下一局生效，已解锁的倍速立即可用。</p></div><div class="resource-pill">✧ <b id="talent-dm">0</b> 暗物质</div></div><div class="talent-summary" id="talent-summary"></div><div class="talent-branches" id="talent-tree"></div><div class="secondary-footer"><span>核心原型实现 20 个有效天赋节点，验证 4 条成长分支。</span><button id="new-run-talents" class="primary-button">开启新一局 ↗</button></div></section>
 <section id="codex-view" class="secondary-view" hidden><div class="secondary-heading"><div><span class="eyebrow">TECHNICAL ARCHIVE / 16 MODULES</span><h1>一块模块，无限可能。</h1><p>方向由箭头表示。倍增、加算与光环可以串联；没有收集器的链路不会得分。</p></div><button id="back-reactor" class="secondary-button">返回反应堆 ↗</button></div><div class="codex-grid" id="codex-grid"></div></section>
+<section id="guide-view" class="secondary-view guide-view" aria-labelledby="guide-title" hidden>
+  <div class="secondary-heading guide-heading">
+    <div><span class="eyebrow">OPERATOR HANDBOOK / HOW TO PLAY</span><h1 id="guide-title">把一束脉冲，变成连锁爆发。</h1><p>不用反复点击。先搭好能量链，再用冷却与超频把产能推向临界。</p></div>
+    <button id="guide-back" class="primary-button" data-guide-view="reactor">返回反应堆 ↗</button>
+  </div>
+  <div class="guide-reading-note"><span class="status-dot"></span><span>安心阅读：进入本页会暂停正在运行的反应。返回后，按「继续反应」或空格继续，布局与进度不会重置。</span></div>
+  <div class="guide-overview" aria-label="核心玩法循环"><span><b>01</b> 构筑链路</span><i aria-hidden="true">→</i><span><b>02</b> 15 秒爆发</span><i aria-hidden="true">→</i><span><b>03</b> 三选一强化</span><i aria-hidden="true">→</i><span><b>04</b> 暗物质成长</span></div>
+  <section class="guide-section guide-first" aria-labelledby="guide-first-title">
+    <div class="guide-section-heading"><span class="eyebrow">FIRST CIRCUIT / 30 SECONDS</span><h2 id="guide-first-title">第一条能量链，照着搭就能玩。</h2><p>初始盘面已放好发射器、棱镜和收集器。将仓库里的「质能加法器」部署到 <b>C3</b>，然后启动。</p></div>
+    <div class="guide-chain" aria-label="初始链路示例：基础值10，经棱镜变成15，经质能加法器变成40，在收集器得40分">
+      <article class="guide-chain-node" style="--module-color:#65d9ff"><span class="eyebrow">C1 / EMIT</span><span class="guide-module-icon" data-guide-module="M01"></span><h3>基础发射器</h3><p>箭头朝右，发射脉冲</p><strong>10 <small>基础值</small></strong></article>
+      <article class="guide-chain-node" style="--module-color:#bded82"><span class="eyebrow">C2 / MULTIPLY</span><span class="guide-module-icon" data-guide-module="M04"></span><h3>棱镜倍增器</h3><p>经过的数值 ×1.5</p><strong>15 <small>脉冲值</small></strong></article>
+      <article class="guide-chain-node" style="--module-color:#bded82"><span class="eyebrow">C3 / ADD</span><span class="guide-module-icon" data-guide-module="M06"></span><h3>质能加法器</h3><p>在这格部署，数值 +25</p><strong>40 <small>脉冲值</small></strong></article>
+      <article class="guide-chain-node" style="--module-color:#ffc078"><span class="eyebrow">C5 / COLLECT</span><span class="guide-module-icon" data-guide-module="M14"></span><h3>核心收集器</h3><p>穿过空格 C4，抵达后计分</p><strong>+40 <small>本轮产能</small></strong></article>
+    </div>
+    <div class="guide-tip"><b>只有收集到，才算得分。</b>球体可以穿过空格，但飞出棋盘或寿命耗尽就会消失。上例以初始算力、未超频且未暴击为准。</div>
+  </section>
+  <div class="guide-rules-grid">
+    <section class="panel guide-rule" aria-labelledby="guide-build-title"><span class="guide-step">01 / BUILD</span><h2 id="guide-build-title">构筑：让每颗球都走对路。</h2><ul><li><b>部署：</b>先点仓库模块，再点棋盘格；占用格会被替换，旧模块返回仓库。</li><li><b>调整：</b>拖到空格可移动，拖到已有模块上会交换。选中模块后用 R 或「旋转」改变朝向。</li><li><b>回收：</b>右键、Delete 或检查器「回收」。旋转和回收不消耗资源。</li><li><b>保留：</b>下一轮继承整张盘面，只处理新增模块。运行期间不能修改布局。</li></ul><p class="guide-rule-note">加算顺序很重要：10 ×1.5 +25 =40，而 (10 +25) ×1.5 =52.5。尝试把加法器摆在倍增器前面。</p></section>
+    <section class="panel guide-rule" aria-labelledby="guide-burst-title"><span class="guide-step">02 / BURST</span><h2 id="guide-burst-title">爆发：15 秒内达到本轮指标。</h2><ul><li><b>启动：</b>点击「启动反应堆」或空格。棋盘至少要有一个发射器和一个收集器。</li><li><b>指标：</b>收集到的能量计入本轮产能，达到目标才算过关；提前达标也会继续模拟至 15 秒结束。</li><li><b>节奏：</b>默认提供 1× / 2×。5× 和瞬时结算需要在神经网络解锁。</li><li><b>暂停：</b>空格或暂停按钮。切到后台、窗口失焦时也会暂停，回来后手动继续。</li></ul><p class="guide-rule-note">整局共 12 轮，目标逐轮提高。初始链路可通过第 1 轮；后面需要继续强化，不能只靠等待。</p></section>
+    <section class="panel guide-rule" aria-labelledby="guide-heat-title"><span class="guide-step">03 / CONTROL</span><h2 id="guide-heat-title">热量：在安全与超载之间取舍。</h2><ul><li><b>悬停降温：</b>划过热模块，瞬降 15 热量、恢复 3 超频能量；单模块有 0.35 秒触发间隔。</li><li><b>长按超频：</b>在运行的棋盘上按住左键，展开半径 1.5 格引力场，加快发射和液氮冷却，并增强数值模块产出。</li><li><b>能量限制：</b>长按每秒消耗 12 能量；松开每秒恢复 6。耗尽后场内不再有加成。</li><li><b>熔断：</b>热量达到 100 时停机 2.5 秒，不会永久删除模块。液氮冷却塔和过载保险丝可以保护链路。</li></ul><p class="guide-rule-note">超导倍增器在热量高于 60 时更强。冷却并非越多越好，避免熔断的同时保留高温收益。</p></section>
+    <section class="panel guide-rule" aria-labelledby="guide-growth-title"><span class="guide-step">04 / EVOLVE</span><h2 id="guide-growth-title">成长：失败，也能带回下一次突破。</h2><ul><li><b>达标奖励：</b>从三块蓝图中任选一块加入仓库；每次三选一可免费刷新一次。中继奖励会给一对。</li><li><b>暗物质：</b>失败、通关或主动撤离时，根据本局总分与完成轮数结算。「预计回收」不是已到账资源。</li><li><b>天赋：</b>在神经网络购买算力、寿命、扩建和自动化。普通升级下一局生效，倍速 / 瞬时解锁立即可用。</li><li><b>提取：</b>奖励页「提取暗物质并撤离」，或构筑阶段右上角 ? 中「提取并结束本局」。</li></ul><p class="guide-rule-note">想快速感受成长？完成首轮后撤离，购买「基础算力 I」，再开启新一局。后续可解锁自动冷却、引力巡航与奇点跃迁。</p></section>
+  </div>
+  <div class="guide-bottom-grid">
+    <section class="panel guide-controls" aria-labelledby="guide-controls-title"><span class="eyebrow">INPUT REFERENCE / DESKTOP &amp; MOBILE</span><h2 id="guide-controls-title">操作速查</h2><dl class="guide-control-list"><div><dt><kbd>SPACE</kbd></dt><dd>启动 / 暂停 / 继续</dd></div><div><dt><kbd>R</kbd></dt><dd>旋转选中的盘面模块</dd></div><div><dt><kbd>ESC</kbd></dt><dd>取消选中与待部署模块</dd></div><div><dt>右键 / Delete</dt><dd>回收选中的模块</dd></div><div><dt>悬停 / 长按</dt><dd>运行中降温 / 开启超频场</dd></div></dl><p class="guide-rule-note"><b>手机：</b>用「点仓库 → 点棋盘」部署，检查器按钮旋转 / 回收；触摸长按可超频。冷却优先使用液氮塔或自动冷却天赋，不必依赖鼠标悬停。</p></section>
+    <section class="panel guide-faq" aria-labelledby="guide-faq-title"><span class="eyebrow">TROUBLESHOOTING / QUICK ANSWERS</span><h2 id="guide-faq-title">为什么没有得分？</h2><div class="guide-answer"><h3>先检查箭头，再检查收集器。</h3><p>发射器是否朝向链路？折射板是否把球导出棋盘？分光后的子球有没有自己的收集路径？只有抵达收集器的球才计分。</p></div><div class="guide-answer"><h3>路径太长，球会耗尽寿命。</h3><p>初始球有 8 步寿命，棱镜还会额外消耗 1 步。缩短路径，或解锁「长寿命脉冲」。光环模块不需要放在主路径上。</p></div><div class="guide-answer"><h3>别把刷新页面当成继续反应。</h3><p>本地存档保存构筑与奖励。运行中刷新会回到本轮构筑状态，而不是恢复球体现场。换设备或站点时，用右上角 ? 导出 / 导入存档。</p></div></section>
+  </div>
+  <div class="secondary-footer guide-footer"><span>16 种模块 · 12 轮挑战 · 20 个有效天赋节点<br>这是核心玩法原型，不代表最终平衡或完整正式版内容。</span><div class="guide-footer-actions"><button class="secondary-button" data-guide-view="codex">查阅模块图鉴 ↗</button><button class="primary-button" data-guide-view="reactor">回到棋盘，试试你的链路 ↗</button></div></div>
+</section>
 </main>
 <footer class="page-footer"><span><i class="status-dot"></i> LOCAL SIMULATION <span class="footer-divider">/</span> 无服务器 · 本地存档</span><span id="save-status">存档就绪</span><span>HYPER-CORE <span class="dim">//</span> 超频核心</span></footer>
 <div class="toast" id="toast" role="status" hidden></div>
