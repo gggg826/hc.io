@@ -2,7 +2,7 @@
   'use strict';
   const modules = [
     {id:'M01',name:'基础发射器',short:'发射',kind:'emitter',rarity:0,color:'#65d9ff',speed:4,barrels:[0],value:10,heat:0,desc:'1 根正向炮管，基础球速 4 格/秒（×1），基础值 10、寿命 8 步。所属球及分光后代全部结束后独立再发射。'},
-    {id:'M02',name:'双联发射器',short:'双联',kind:'emitter',rarity:1,color:'#65d9ff',speed:5.6,barrels:[0,0],value:12,heat:1,desc:'2 根独立正向炮管，基础球速 5.6 格/秒（×1.4），基础值 12。每根炮管等待自己的球结束，不等待另一根。'},
+    {id:'M02',name:'双联发射器',short:'双联',kind:'emitter',rarity:1,color:'#65d9ff',speed:5.6,barrels:[0,0],barrelOffsets:[-.12,.12],value:12,heat:1,desc:'2 根独立正向炮管，基础球速 5.6 格/秒（×1.4），基础值 12。每根炮管等待自己的球结束，不等待另一根；两根炮管的球沿路径两侧错开显示，便于辨认来源。'},
     {id:'M03',name:'三向散射器',short:'散射',kind:'emitter',rarity:2,color:'#65d9ff',speed:8,barrels:[0,1,3],value:15,heat:2,desc:'正前、左侧、右侧各 1 根独立炮管，基础球速 8 格/秒（×2），基础值 15。各炮管等待所属球结束再发射。'},
     {id:'M04',name:'棱镜倍增器',short:'棱镜',kind:'multiply',rarity:0,color:'#bded82',mult:1.5,heat:2,desc:'经过的脉冲值 ×1.5，额外消耗 1 步寿命。邻接谐振模块可增强倍率。'},
     {id:'M05',name:'超导倍增器',short:'超导',kind:'multiply',rarity:1,color:'#bded82',mult:2.2,heat:5,desc:'脉冲值 ×2.2。热量超过 60 时再 ×1.3，在熔断边缘获得额外收益。'},
@@ -59,11 +59,11 @@
     icon(id){ const m=this.byId[id]; if(!m)return ''; const shapes={
       M01:'<path d="M10 9h13v22H10zM23 14l10 6-10 6M7 14v12"/>',
       M02:'<path d="M9 8h12v24H9zM21 12h7m-7 16h7m0-20 7 4-7 4m0 8 7 4-7 4"/>',
-      M03:'<path d="M8 14h12v12H8zM20 20h14m-9-5 9 5-9 5M20 14l7-7m-6 1 6-1-1 6M20 26l7 7m-6-1 6 1-1-6"/>',
+      M03:'<path d="M8 14h12v12H8zM20 20h14m-6-5 6 5-6 5M20 14V5m-5 5 5-5 5 5M20 26v9m-5-5 5 5 5-5"/>',
       M04:'<path d="m20 6 14 24H6zM20 6v24M6 30l14-9 14 9"/>',
       M05:'<path d="m20 4 15 16-15 16L5 20zM20 4v32M5 20h30M13 13l14 14M27 13 13 27"/>',
       M06:'<rect x="8" y="8" width="24" height="24" rx="5"/><path d="M20 13v14M13 20h14"/>',
-      M07:'<path d="M5 20h13m0 0L30 8m-12 12 12 12M24 8h6v6m-6 18h6v-6"/><circle cx="18" cy="20" r="3"/>',
+      M07:'<path d="M5 20h13M20 17V5m-5 5 5-5 5 5M20 23v12m-5-5 5 5 5-5"/><circle cx="20" cy="20" r="3"/>',
       M08:'<path d="M5 24h30M10 19l5 5-5 5M30 19l-5 5 5 5M20 24V7m-5 5 5-5 5 5"/>',
       M09:'<path d="m8 11 10 9-10 9m10-18 10 9-10 9M5 6h30M5 34h30"/>',
       M10:'<circle cx="20" cy="20" r="7"/><path d="M20 4v6m0 20v6M4 20h6m20 0h6M8 8l4 4m16 16 4 4M8 32l4-4m16-16 4-4"/>',

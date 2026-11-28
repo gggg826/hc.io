@@ -2,6 +2,9 @@
   'use strict';
   const D=root.HyperData||(typeof require==='function'?require('./data.js'):null);
   const DIR=[[1,0],[0,1],[-1,0],[0,-1]], CAP=4096, STEP=.02;
+  // 【修改 2026-11-28 R05】仅绘制位置加入炮管横向错位，逻辑格坐标保持不变。
+  // 使用调用方复用的 out，避免逐球逐帧创建临时对象。
+  function orbPosition(o,out){const d=DIR[o.dir],p=Math.max(0,o.progress),offset=o.barrel?.lateralOffset||0;out.x=o.x+.5+d[0]*p-d[1]*offset;out.y=o.y+.5+d[1]*p+d[0]*offset;return out;}
   class Reactor {
     constructor({size=5,bonuses={},seed=Date.now()}={}){
       this.size=size; this.bonuses={power:1,crit:0,life:0,cooling:1.5,...bonuses};this.seed=(seed>>>0)||1;
@@ -16,7 +19,7 @@
     rotate(index){if(this.state!=='planning'||!this.cells[index])return false;this.cells[index].dir=(this.cells[index].dir+1)%4;return true;}
     neighbors(index,diagonal=false){const x=index%this.size,y=Math.floor(index/this.size),list=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy||!diagonal&&Math.abs(dx)+Math.abs(dy)!==1)continue;const c=this.cell(x+dx,y+dy);if(c)list.push({cell:c,index:this.index(x+dx,y+dy)});}return list;}
     start(){if(this.state!=='planning')return false;const ids=this.cells.filter(Boolean).map(c=>D.byId[c.id].kind);if(!ids.includes('emitter')||!ids.includes('collector'))return false;this.score=0;this.elapsed=0;this.energy=100;this.generated=0;this.autoClock=0;this.autoRest=false;this.manualField=false;this.events=[];this.clearOrbs();this.free=this.pool.slice();this.stats={fired:0,collected:0,triggered:0,overheated:0,peak:0,cooled:0};this.state='running';this.field=null;this.hover=-1;const relays=[];
-      this.cells.forEach((c,i)=>{if(!c)return;c.heat=0;c.cooldown=0;c.barrels=D.emitterDirections(c.id,c.dir,this.bonuses.echo).map(dir=>({dir,active:0}));c.coolClock=0;c.hoverClock=0;c.flash=0;c.stored=0;c.storedCount=0;c.released=false;c.pair=null;if(c.id==='M16')relays.push(i);});for(let i=0;i+1<relays.length;i+=2){this.cells[relays[i]].pair=relays[i+1];this.cells[relays[i+1]].pair=relays[i];}return true;
+      this.cells.forEach((c,i)=>{if(!c)return;c.heat=0;c.cooldown=0;c.barrels=D.emitterDirections(c.id,c.dir,this.bonuses.echo).map((dir,barrelIndex)=>({dir,active:0,lateralOffset:D.byId[c.id].barrelOffsets?.[barrelIndex]||0}));c.coolClock=0;c.hoverClock=0;c.flash=0;c.stored=0;c.storedCount=0;c.released=false;c.pair=null;if(c.id==='M16')relays.push(i);});for(let i=0;i+1<relays.length;i+=2){this.cells[relays[i]].pair=relays[i+1];this.cells[relays[i+1]].pair=relays[i];}return true;
     }
     event(type,index,value=0){if(this.events.length<160)this.events.push({type,index,value});}
     // 【修改 2026-11-28 R03】炮管归属随分光后代传递；池对象每次重新赋值。
@@ -87,5 +90,5 @@
       const r=new Reactor({size:s.size,bonuses:s.bonuses||bonuses,seed:s.seed});r.grantedTalents=s.grantedTalents?[...new Set(s.grantedTalents)]:[['stock1','stock'],['stock2','stock2']].filter(([,key])=>r.bonuses[key]).map(([id])=>id);s.cells.forEach((c,i)=>{if(c){if(!D.byId[c.id]||!Number.isInteger(c.dir)||c.dir<0||c.dir>3)throw Error('Invalid cell');r.place(i,c.id,c.dir);}});r.round=s.round;r.totalScore=s.totalScore;r.cleared=s.cleared;if(result){r.state='result';r.score=s.score;r.elapsed=15;r.passed=true;r.stats=s.stats||{};}return r;
     }
   }
-  root.HyperCore={Reactor,DIR,CAP,STEP};if(typeof module!=='undefined')module.exports=root.HyperCore;
+  root.HyperCore={Reactor,DIR,CAP,STEP,orbPosition};if(typeof module!=='undefined')module.exports=root.HyperCore;
 })(typeof window!=='undefined'?window:globalThis);
