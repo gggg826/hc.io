@@ -19,3 +19,6 @@
 
 .talent-application-status{margin:-8px 0 24px;padding:12px 16px;border:1px solid #3d564b;border-radius:5px;background:#bded8205;font-size:11px;color:#aac2b0;line-height:1.9}.talent-node em{line-height:1.7}.secondary-footer #talent-prestige-button{min-height:44px;color:var(--purple);border-color:#514663}
 @media(max-width:650px){.talent-application-status{font-size:10px;padding:11px 13px}.secondary-footer #talent-prestige-button{width:100%}}
+
+/* 【修改 2026-11-28 R02/R03】顺序提示与独立炮管状态。 */
+.talent-branch .branch-order{font:10px var(--mono);line-height:1.8;color:var(--branch-color);margin-bottom:16px}.inspector-panel .ballistics-status{font:11px var(--mono);line-height:1.9;color:var(--cyan);border:1px solid #65d9ff35;border-radius:4px;padding:8px 10px;margin-bottom:12px}

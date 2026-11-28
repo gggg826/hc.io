@@ -1,15 +1,15 @@
 (function (root) {
   'use strict';
   const modules = [
-    {id:'M01',name:'基础发射器',short:'发射',kind:'emitter',rarity:0,color:'#65d9ff',interval:1,value:10,heat:0,desc:'每 1 秒向朝向发射一颗基础值 10、寿命 8 步的脉冲球。'},
-    {id:'M02',name:'双联发射器',short:'双联',kind:'emitter',rarity:1,color:'#65d9ff',interval:1.4,value:12,heat:1,desc:'每 1.4 秒连续发射两颗基础值 12 的脉冲球。'},
-    {id:'M03',name:'三向散射器',short:'散射',kind:'emitter',rarity:2,color:'#65d9ff',interval:2,value:15,heat:2,desc:'每 2 秒向正前、左侧、右侧发射三颗基础值 15 的脉冲球。'},
+    {id:'M01',name:'基础发射器',short:'发射',kind:'emitter',rarity:0,color:'#65d9ff',speed:4,barrels:[0],value:10,heat:0,desc:'1 根正向炮管，基础球速 4 格/秒（×1），基础值 10、寿命 8 步。所属球及分光后代全部结束后独立再发射。'},
+    {id:'M02',name:'双联发射器',short:'双联',kind:'emitter',rarity:1,color:'#65d9ff',speed:5.6,barrels:[0,0],value:12,heat:1,desc:'2 根独立正向炮管，基础球速 5.6 格/秒（×1.4），基础值 12。每根炮管等待自己的球结束，不等待另一根。'},
+    {id:'M03',name:'三向散射器',short:'散射',kind:'emitter',rarity:2,color:'#65d9ff',speed:8,barrels:[0,1,3],value:15,heat:2,desc:'正前、左侧、右侧各 1 根独立炮管，基础球速 8 格/秒（×2），基础值 15。各炮管等待所属球结束再发射。'},
     {id:'M04',name:'棱镜倍增器',short:'棱镜',kind:'multiply',rarity:0,color:'#bded82',mult:1.5,heat:2,desc:'经过的脉冲值 ×1.5，额外消耗 1 步寿命。邻接谐振模块可增强倍率。'},
     {id:'M05',name:'超导倍增器',short:'超导',kind:'multiply',rarity:1,color:'#bded82',mult:2.2,heat:5,desc:'脉冲值 ×2.2。热量超过 60 时再 ×1.3，在熔断边缘获得额外收益。'},
     {id:'M06',name:'质能加法器',short:'质能',kind:'add',rarity:0,color:'#bded82',add:25,heat:1,desc:'脉冲值 +25。加算受到局外算力天赋加成。'},
     {id:'M07',name:'分光镜',short:'分光',kind:'split',rarity:1,color:'#b7a0ff',heat:3,desc:'向左右 90° 分裂两颗子球，继承 70% 数值、60% 剩余寿命。'},
-    {id:'M08',name:'相位折射板',short:'折射',kind:'turn',rarity:0,color:'#b7a0ff',heat:0,desc:'把经过的脉冲球转向模块箭头方向。R 旋转，可建立折线路径。'},
-    {id:'M09',name:'磁轨加速器',short:'磁轨',kind:'accelerate',rarity:0,color:'#65d9ff',heat:1,desc:'经过时脉冲值 +40、移动速度 ×1.5（最多 12 格/秒）。'},
+    {id:'M08',name:'相位折射板',short:'折射',kind:'turn',rarity:0,color:'#b7a0ff',heat:0,desc:'T 字横臂表示两侧均可进入；任意方向入射都转向箭头出口。R 旋转出口，导向逻辑不变。'},
+    {id:'M09',name:'磁轨加速器',short:'磁轨',kind:'accelerate',rarity:0,color:'#65d9ff',heat:1,desc:'经过时脉冲值 +40、移动速度 ×1.5（基础速度最多 12 格/秒）。更早结束生命周期，释放所属炮管并提高发射频率。'},
     {id:'M10',name:'谐振放大器',short:'谐振',kind:'aura',rarity:1,color:'#bded82',heat:0,desc:'上下左右四邻格内，每个倍增器的倍率额外 +0.4。球体可直接穿过。'},
     {id:'M11',name:'液氮冷却塔',short:'液氮',kind:'cooler',rarity:0,color:'#65d9ff',heat:0,desc:'每 0.5 秒为周围八邻格降温 4 点。超频时冷却速度提升。'},
     {id:'M12',name:'临界增幅器',short:'临界',kind:'critical',rarity:2,color:'#ffc078',heat:6,desc:'若脉冲数值大于本轮累计得分的 10%，其数值额外 ×2.5。'},
@@ -36,12 +36,18 @@
     {id:'autoHold',branch:'auto',name:'引力巡航',desc:'自动在最热模块附近维持超频场',cost:12,requires:['autocool'],effect:'autoHold',amount:1},
     {id:'rare',branch:'singularity',name:'概率偏转',desc:'奖励中稀有/史诗权重提高',cost:4,requires:[],effect:'rare',amount:1},
     {id:'crit2',branch:'singularity',name:'量子叠加',desc:'暴击率额外 +20%',cost:8,requires:['rare','crit1'],effect:'crit',amount:.2},
-    {id:'echo',branch:'singularity',name:'脉冲回响',desc:'所有发射器每次额外发射一颗球',cost:16,requires:['rare'],effect:'echo',amount:1},
+    {id:'echo',branch:'singularity',name:'脉冲回响',desc:'所有发射器增加 1 根独立正向炮管',cost:16,requires:['rare'],effect:'echo',amount:1},
     {id:'power4',branch:'singularity',name:'奇点算力',desc:'所有基础算力再 +200%',cost:25,requires:['echo','power3'],effect:'power',amount:2},
     {id:'prestige',branch:'singularity',name:'事件视界',desc:'通关 12 轮后开放奇点跃迁',cost:30,requires:['power4'],effect:'prestige',amount:1}
   ];
+  // 【修改 2026-11-28 R02】显示顺序即分支推进顺序，保留跨分支额外前置。
+  const previousByBranch={};
+  for(const t of talents){const previous=previousByBranch[t.branch];if(previous)t.requires=[...new Set([previous,...t.requires])];previousByBranch[t.branch]=t.id;}
   for(const t of talents)t.timing=['speed5','instant','rare','prestige'].includes(t.effect)?'immediate':'planning';
   const api = { modules, talents, byId:Object.fromEntries(modules.map(m=>[m.id,m])), rarity:['普通','稀有','史诗','传说','核心'],
+    emitterDirections(id,dir=0,echo=false){const m=this.byId[id];if(!m||m.kind!=='emitter')return [];const directions=m.barrels.map(offset=>(dir+offset)%4);if(echo)directions.push(dir);return directions;},
+    // 只保留前置完整的唯一已购节点；顺序扫描可级联撤销后续非法节点。
+    repairTalents(ids=[],won=false){const owned=new Set(ids),kept=new Set();for(const t of talents)if(owned.has(t.id)&&t.requires.every(id=>kept.has(id))&&(t.id!=='prestige'||won))kept.add(t.id);const removed=talents.filter(t=>owned.has(t.id)&&!kept.has(t.id));return {talents:[...kept],removed:removed.map(t=>t.id),refund:removed.reduce((sum,t)=>sum+t.cost,0)};},
     quota:r=>100*Math.pow(2.85,r-1)*(1+.15*Math.max(0,r-6)),
     darkMatter:(score,cleared)=>Math.floor(Math.pow(Math.max(0,score)/100,.42)*(1+.25*cleared)),
     bonuses(ids=[],cores=0){ const b={power:1+cores,crit:0,life:0,grid:5,cooling:1.5}; for(const t of talents)if(ids.includes(t.id)) b[t.effect]=(b[t.effect]||0)+t.amount; return b; },
@@ -58,7 +64,7 @@
       M05:'<path d="m20 4 15 16-15 16L5 20zM20 4v32M5 20h30M13 13l14 14M27 13 13 27"/>',
       M06:'<rect x="8" y="8" width="24" height="24" rx="5"/><path d="M20 13v14M13 20h14"/>',
       M07:'<path d="M5 20h13m0 0L30 8m-12 12 12 12M24 8h6v6m-6 18h6v-6"/><circle cx="18" cy="20" r="3"/>',
-      M08:'<path d="M6 27h14V10m-6 6 6-6 6 6M6 31h18V10"/>',
+      M08:'<path d="M5 24h30M10 19l5 5-5 5M30 19l-5 5 5 5M20 24V7m-5 5 5-5 5 5"/>',
       M09:'<path d="m8 11 10 9-10 9m10-18 10 9-10 9M5 6h30M5 34h30"/>',
       M10:'<circle cx="20" cy="20" r="7"/><path d="M20 4v6m0 20v6M4 20h6m20 0h6M8 8l4 4m16 16 4 4M8 32l4-4m16-16 4-4"/>',
       M11:'<path d="M20 4v32M6 12l28 16M6 28l28-16M16 7l4 4 4-4M16 33l4-4 4 4M7 17l5-2-1-5M29 30l-1-5 5-2M7 23l5 2-1 5M29 10l-1 5 5 2"/>',
