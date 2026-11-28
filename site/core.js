@@ -6,7 +6,7 @@
     constructor({size=5,bonuses={},seed=Date.now()}={}){
       this.size=size; this.bonuses={power:1,crit:0,life:0,cooling:1.5,...bonuses};this.seed=(seed>>>0)||1;
       this.cells=Array.from({length:size*size},()=>null);this.pool=Array.from({length:CAP},()=>({}));this.free=this.pool.slice();this.orbs=[];this.events=[];
-      this.round=1;this.state='planning';this.score=0;this.totalScore=0;this.cleared=0;this.elapsed=0;this.energy=100;this.field=null;this.hover=-1;this.generated=0;this.stats={};
+      this.grantedTalents=[];this.round=1;this.state='planning';this.score=0;this.totalScore=0;this.cleared=0;this.elapsed=0;this.energy=100;this.field=null;this.hover=-1;this.generated=0;this.stats={};
     }
     random(){let x=this.seed; x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x>>>0;return this.seed/4294967296;}
     cell(x,y){return x<0||y<0||x>=this.size||y>=this.size?null:this.cells[y*this.size+x];}
@@ -15,7 +15,7 @@
     remove(index){if(this.state!=='planning')return null;const c=this.cells[index];this.cells[index]=null;return c;}
     rotate(index){if(this.state!=='planning'||!this.cells[index])return false;this.cells[index].dir=(this.cells[index].dir+1)%4;return true;}
     neighbors(index,diagonal=false){const x=index%this.size,y=Math.floor(index/this.size),list=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy||!diagonal&&Math.abs(dx)+Math.abs(dy)!==1)continue;const c=this.cell(x+dx,y+dy);if(c)list.push({cell:c,index:this.index(x+dx,y+dy)});}return list;}
-    start(){if(this.state!=='planning')return false;const ids=this.cells.filter(Boolean).map(c=>D.byId[c.id].kind);if(!ids.includes('emitter')||!ids.includes('collector'))return false;this.score=0;this.elapsed=0;this.energy=100;this.generated=0;this.autoClock=0;this.events=[];this.orbs.length=0;this.free=this.pool.slice();this.stats={collected:0,triggered:0,overheated:0,peak:0,cooled:0};this.state='running';this.field=null;this.hover=-1;const relays=[];
+    start(){if(this.state!=='planning')return false;const ids=this.cells.filter(Boolean).map(c=>D.byId[c.id].kind);if(!ids.includes('emitter')||!ids.includes('collector'))return false;this.score=0;this.elapsed=0;this.energy=100;this.generated=0;this.autoClock=0;this.autoRest=false;this.manualField=false;this.events=[];this.orbs.length=0;this.free=this.pool.slice();this.stats={collected:0,triggered:0,overheated:0,peak:0,cooled:0};this.state='running';this.field=null;this.hover=-1;const relays=[];
       this.cells.forEach((c,i)=>{if(!c)return;c.heat=0;c.cooldown=0;c.emitClock=D.byId[c.id].interval||0;c.coolClock=0;c.hoverClock=0;c.flash=0;c.stored=0;c.storedCount=0;c.released=false;c.pair=null;if(c.id==='M16')relays.push(i);});for(let i=0;i+1<relays.length;i+=2){this.cells[relays[i]].pair=relays[i+1];this.cells[relays[i+1]].pair=relays[i];}return true;
     }
     event(type,index,value=0){if(this.events.length<160)this.events.push({type,index,value});}
@@ -41,7 +41,7 @@
       o.value=Math.min(o.value,1e100);this.heat(index,m.heat);return result&&o.life>0;
     }
     tick(dt=STEP){if(this.state!=='running')return;dt=Math.min(dt,15-this.elapsed);this.elapsed+=dt;
-      if(this.bonuses.autoHold){let max=-1,best=0;this.cells.forEach((c,i)=>{if(c&&c.heat>best){best=c.heat;max=i;}});if(max<0)max=this.cells.findIndex(c=>c&&D.byId[c.id].kind==='emitter');this.field=max<0?null:{x:max%this.size+.5,y:Math.floor(max/this.size)+.5};}
+      if(this.bonuses.autoHold&&!this.manualField){if(this.energy<=0)this.autoRest=true;if(this.autoRest&&this.energy>=50)this.autoRest=false;let max=-1,best=0;this.cells.forEach((c,i)=>{if(c&&c.heat>best){best=c.heat;max=i;}});if(max<0)max=this.cells.findIndex(c=>c&&D.byId[c.id].kind==='emitter');this.field=this.autoRest||max<0?null:{x:max%this.size+.5,y:Math.floor(max/this.size)+.5};}
       this.energy=Math.max(0,Math.min(100,this.energy+(this.field?-12:6)*dt));
       this.cells.forEach((c,index)=>{if(!c)return;c.flash=Math.max(0,c.flash-dt);c.hoverClock=Math.max(0,c.hoverClock-dt);c.heat=Math.max(0,c.heat-this.bonuses.cooling*dt);if(c.cooldown>0){c.cooldown=Math.max(0,c.cooldown-dt);if(c.cooldown===0)c.heat=Math.min(c.heat,55);return;}
         const m=D.byId[c.id],boost=this.inField(index)?1.65:1;
@@ -54,13 +54,20 @@
       if(this.elapsed>=15-1e-8){this.elapsed=15;this.totalScore+=this.score;this.state='result';this.passed=this.score+1e-6>=D.quota(this.round);if(this.passed)this.cleared=this.round;this.event('end',-1,this.score);this.field=null;}
     }
     resolve(){if(this.state==='planning'&&!this.start())return false;while(this.state==='running')this.tick();return this.score;}
+    applyBonuses(bonuses){
+      if(!['planning','ended'].includes(this.state))return false;
+      const size=bonuses.grid;if(!Number.isInteger(size)||size<this.size||size>9)return false;
+      if(size!==this.size){const oldSize=this.size,next=Array.from({length:size*size},()=>null);this.cells.forEach((cell,index)=>{if(cell){next[Math.floor(index/oldSize)*size+index%oldSize]=cell;cell.pair=null;}});this.cells=next;this.size=size;this.orbs.length=0;this.free=this.pool.slice();this.events.length=0;this.field=null;this.hover=-1;}
+      this.bonuses={...bonuses};return true;
+    }
     nextRound(){if(this.state!=='result'||!this.passed||this.round>=12)return false;this.round++;this.state='planning';this.score=0;this.elapsed=0;this.energy=100;this.stats={};this.cells.forEach(c=>{if(c){c.heat=0;c.cooldown=0;c.flash=0;}});this.orbs.length=0;this.free=this.pool.slice();return true;}
-    snapshot(){return {size:this.size,bonuses:{...this.bonuses},cells:this.cells.map(c=>c?{id:c.id,dir:c.dir}:null),round:this.round,totalScore:this.totalScore,cleared:this.cleared,seed:this.seed,state:this.state==='result'?'result':'planning',score:this.state==='result'?this.score:0,stats:this.state==='result'?this.stats:{}};}
+    snapshot(){return {size:this.size,grantedTalents:this.grantedTalents.slice(),bonuses:{...this.bonuses},cells:this.cells.map(c=>c?{id:c.id,dir:c.dir}:null),round:this.round,totalScore:this.totalScore,cleared:this.cleared,seed:this.seed,state:this.state==='result'?'result':'planning',score:this.state==='result'?this.score:0,stats:this.state==='result'?this.stats:{}};}
     static restore(s,bonuses){
       const result=s&&s.state==='result';
       if(!s||!Number.isInteger(s.size)||s.size<5||s.size>9||!Array.isArray(s.cells)||s.cells.length!==s.size*s.size||!Number.isInteger(s.round)||s.round<1||s.round>12||!Number.isFinite(s.totalScore)||s.totalScore<0||!Number.isInteger(s.cleared)||s.cleared<0||(result?s.cleared!==s.round:s.cleared>=s.round)||!['planning','result',undefined].includes(s.state)||(result&&(!Number.isFinite(s.score)||s.score<D.quota(s.round)||s.round>=12)))throw Error('Invalid run');
       if(s.bonuses&&(typeof s.bonuses!=='object'||Object.values(s.bonuses).some(v=>!Number.isFinite(v)||v<0||v>1e12)))throw Error('Invalid bonuses');
-      const r=new Reactor({size:s.size,bonuses:s.bonuses||bonuses,seed:s.seed});s.cells.forEach((c,i)=>{if(c){if(!D.byId[c.id]||!Number.isInteger(c.dir)||c.dir<0||c.dir>3)throw Error('Invalid cell');r.place(i,c.id,c.dir);}});r.round=s.round;r.totalScore=s.totalScore;r.cleared=s.cleared;if(result){r.state='result';r.score=s.score;r.elapsed=15;r.passed=true;r.stats=s.stats||{};}return r;
+      if(s.grantedTalents!==undefined&&(!Array.isArray(s.grantedTalents)||s.grantedTalents.some(id=>!['stock1','stock2'].includes(id))))throw Error('Invalid grants');
+      const r=new Reactor({size:s.size,bonuses:s.bonuses||bonuses,seed:s.seed});r.grantedTalents=s.grantedTalents?[...new Set(s.grantedTalents)]:[['stock1','stock'],['stock2','stock2']].filter(([,key])=>r.bonuses[key]).map(([id])=>id);s.cells.forEach((c,i)=>{if(c){if(!D.byId[c.id]||!Number.isInteger(c.dir)||c.dir<0||c.dir>3)throw Error('Invalid cell');r.place(i,c.id,c.dir);}});r.round=s.round;r.totalScore=s.totalScore;r.cleared=s.cleared;if(result){r.state='result';r.score=s.score;r.elapsed=15;r.passed=true;r.stats=s.stats||{};}return r;
     }
   }
   root.HyperCore={Reactor,DIR,CAP,STEP};if(typeof module!=='undefined')module.exports=root.HyperCore;

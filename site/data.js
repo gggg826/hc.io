@@ -24,11 +24,11 @@
     {id:'crit1',branch:'power',name:'脉冲暴击',desc:'15% 概率发射 ×3 暴击球',cost:4,requires:['power1'],effect:'crit',amount:.15},
     {id:'life1',branch:'power',name:'长寿命脉冲',desc:'脉冲球初始寿命 +3 步',cost:4,requires:['power2'],effect:'life',amount:3},
     {id:'power3',branch:'power',name:'指数引擎',desc:'所有基础算力再 +100%',cost:12,requires:['power2','crit1'],effect:'power',amount:1},
-    {id:'grid1',branch:'grid',name:'网格扩建 I',desc:'新一局棋盘扩展到 6×6',cost:3,requires:[],effect:'grid',amount:1},
-    {id:'stock1',branch:'grid',name:'启动物资',desc:'新一局额外获得双联发射器',cost:2,requires:[],effect:'stock',amount:1},
-    {id:'grid2',branch:'grid',name:'网格扩建 II',desc:'新一局棋盘扩展到 7×7',cost:8,requires:['grid1'],effect:'grid',amount:1},
-    {id:'stock2',branch:'grid',name:'超导蓝图',desc:'新一局额外获得超导倍增器',cost:6,requires:['stock1'],effect:'stock2',amount:1},
-    {id:'grid3',branch:'grid',name:'大型反应堆',desc:'新一局棋盘扩展到 9×9',cost:20,requires:['grid2'],effect:'grid',amount:2},
+    {id:'grid1',branch:'grid',name:'网格扩建 I',desc:'棋盘扩展到 6×6，保留现有布局',cost:3,requires:[],effect:'grid',amount:1},
+    {id:'stock1',branch:'grid',name:'启动物资',desc:'每局赠送双联发射器，构筑时解锁立即入库',cost:2,requires:[],effect:'stock',amount:1},
+    {id:'grid2',branch:'grid',name:'网格扩建 II',desc:'棋盘扩展到 7×7，保留现有布局',cost:8,requires:['grid1'],effect:'grid',amount:1},
+    {id:'stock2',branch:'grid',name:'超导蓝图',desc:'每局赠送超导倍增器，构筑时解锁立即入库',cost:6,requires:['stock1'],effect:'stock2',amount:1},
+    {id:'grid3',branch:'grid',name:'大型反应堆',desc:'棋盘扩展到 9×9，保留现有布局',cost:20,requires:['grid2'],effect:'grid',amount:2},
     {id:'cool1',branch:'auto',name:'散热涂层',desc:'被动散热每秒额外 +2',cost:2,requires:[],effect:'cooling',amount:2},
     {id:'speed5',branch:'auto',name:'时间压缩',desc:'解锁 5× 模拟速度',cost:3,requires:[],effect:'speed5',amount:1},
     {id:'autocool',branch:'auto',name:'冷却无人机',desc:'自动冷却最热模块，无需悬停',cost:6,requires:['cool1'],effect:'autocool',amount:1},
@@ -40,10 +40,15 @@
     {id:'power4',branch:'singularity',name:'奇点算力',desc:'所有基础算力再 +200%',cost:25,requires:['echo','power3'],effect:'power',amount:2},
     {id:'prestige',branch:'singularity',name:'事件视界',desc:'通关 12 轮后开放奇点跃迁',cost:30,requires:['power4'],effect:'prestige',amount:1}
   ];
+  for(const t of talents)t.timing=['speed5','instant','rare','prestige'].includes(t.effect)?'immediate':'planning';
   const api = { modules, talents, byId:Object.fromEntries(modules.map(m=>[m.id,m])), rarity:['普通','稀有','史诗','传说','核心'],
     quota:r=>100*Math.pow(2.85,r-1)*(1+.15*Math.max(0,r-6)),
     darkMatter:(score,cleared)=>Math.floor(Math.pow(Math.max(0,score)/100,.42)*(1+.25*cleared)),
     bonuses(ids=[],cores=0){ const b={power:1+cores,crit:0,life:0,grid:5,cooling:1.5}; for(const t of talents)if(ids.includes(t.id)) b[t.effect]=(b[t.effect]||0)+t.amount; return b; },
+    drawRewards(random,round,rare=false){
+      const pool=modules.filter(m=>!['M01','M13'].includes(m.id)||round>=4).map(m=>({id:m.id,weight:[1,.8,.35,.12,.65][m.rarity]*(rare&&m.rarity>0&&m.rarity<4?1.8:1)}));
+      const chosen=[];while(chosen.length<3&&pool.length){const total=pool.reduce((sum,m)=>sum+m.weight,0);let threshold=random()*total,index=pool.length-1;for(let i=0;i<pool.length;i++){threshold-=pool[i].weight;if(threshold<0){index=i;break;}}chosen.push(pool.splice(index,1)[0].id);}return chosen;
+    },
     format(n,scientific=false){if(!Number.isFinite(n))return '—';if((scientific&&n>=1000)||n>=1e12)return n.toExponential(2).replace('+','');if(n>=1e9)return (n/1e9).toFixed(2)+' B';if(n>=1e6)return (n/1e6).toFixed(2)+' M';return Math.floor(n).toLocaleString('en-US');},
     icon(id){ const m=this.byId[id]; if(!m)return ''; const shapes={
       M01:'<path d="M10 9h13v22H10zM23 14l10 6-10 6M7 14v12"/>',
