@@ -15,11 +15,65 @@
     cell(x,y){return x<0||y<0||x>=this.size||y>=this.size?null:this.cells[y*this.size+x];}
     index(x,y){return y*this.size+x;}
     place(index,id,dir=0){if(this.state!=='planning'||index<0||index>=this.cells.length||!D.byId[id])return false;const old=this.cells[index];this.cells[index]={id,dir:((dir%4)+4)%4,heat:0,cooldown:0,barrels:[],coolClock:0,hoverClock:0,flash:0,stored:0,storedCount:0,released:false,pair:null};return old||true;}
+    // 【修改 2026-11-28 R09】只做构筑路径推断，不触发模块、生成球体或修改旧模块。
+    planningRoute(index,dir,target){
+      const queue=[{index,dir,steps:0,boosts:0}],seen=new Set(),incoming=new Set(),collectors=new Map();
+      const relays=[];this.cells.forEach((c,i)=>{if(c&&c.id==='M16'&&i!==target)relays.push(i);});
+      const pairs=new Map();for(let i=0;i+1<relays.length;i+=2){pairs.set(relays[i],relays[i+1]);pairs.set(relays[i+1],relays[i]);}
+      let firstModule=null;
+      for(let cursor=0;cursor<queue.length;cursor++){
+        const state=queue[cursor],key=state.index*4+state.dir;if(seen.has(key))continue;seen.add(key);
+        const d=DIR[state.dir],x=state.index%this.size+d[0],y=Math.floor(state.index/this.size)+d[1];
+        if(x<0||y<0||x>=this.size||y>=this.size)continue;
+        const next=this.index(x,y),steps=state.steps+1;if(next===target){incoming.add(state.dir);continue;}
+        const c=this.cells[next],m=c&&D.byId[c.id];let direction=state.dir,position=next,boosts=state.boosts;
+        if(m){
+          if(!firstModule)firstModule={kind:m.kind,index:next,steps};
+          if(m.kind==='collector'){const old=collectors.get(next);if(!old||steps<old.steps)collectors.set(next,{steps,boosts});continue;}
+          if(['multiply','add','critical','accelerate'].includes(m.kind))boosts++;
+          if(m.kind==='blackhole')continue;
+          if(m.kind==='turn')direction=c.dir;
+          if(m.kind==='split'){queue.push({index:next,dir:(direction+1)%4,steps,boosts},{index:next,dir:(direction+3)%4,steps,boosts});continue;}
+          if(m.kind==='relay'&&pairs.has(next))position=pairs.get(next);
+        }
+        queue.push({index:position,dir:direction,steps,boosts});
+      }
+      return {incoming:[...incoming],collectors:[...collectors.values()],firstModule};
+    }
+    suggestDirection(index,id){
+      const m=D.byId[id];if(this.state!=='planning'||!m?.directional||!Number.isInteger(index)||index<0||index>=this.cells.length)return 0;
+      const arrivals=[0,0,0,0],goals=[];
+      this.cells.forEach((c,i)=>{
+        if(!c||i===index)return;const source=D.byId[c.id];if(source.kind==='collector')goals.push(i);
+        const dirs=source.kind==='emitter'?new Set(D.emitterDirections(c.id,c.dir,this.bonuses.echo)):source.kind==='blackhole'?[c.dir]:[];
+        for(const dir of dirs)for(const incoming of this.planningRoute(i,dir,index).incoming)arrivals[incoming]++;
+      });
+      const incoming=arrivals.indexOf(Math.max(...arrivals)),hasIncoming=arrivals[incoming]>0;
+      // 分光 / 磁轨 / 中继不改变入射规则，图标优先对齐现有来球方向。
+      if(hasIncoming&&['split','accelerate','relay'].includes(m.kind))return incoming;
+      let best=0,bestScore=-Infinity;const x=index%this.size,y=Math.floor(index/this.size);
+      for(let dir=0;dir<4;dir++){
+        const d=DIR[dir],nx=x+d[0],ny=y+d[1];if(nx<0||ny<0||nx>=this.size||ny>=this.size)continue;
+        if(hasIncoming&&m.kind!=='emitter'&&arrivals[(dir+2)%4])continue; // 不把球反送回已知入口。
+        const routes=m.kind==='emitter'?new Set(D.emitterDirections(id,dir,this.bonuses.echo)):[dir];
+        let score=0;
+        for(const output of routes){
+          const route=this.planningRoute(index,output,index);
+          if(route.collectors.length)score+=10000+Math.max(...route.collectors.map(c=>Math.min(8,c.boosts)*100-c.steps*10));
+          const first=route.firstModule;if(first&&['multiply','add','critical','accelerate','turn','split','relay','collector'].includes(first.kind))score+=80/first.steps;
+        }
+        if(goals.length)score-=Math.min(...goals.map(g=>Math.abs(g%this.size-nx)+Math.abs(Math.floor(g/this.size)-ny)))*20;
+        if(hasIncoming&&dir===incoming)score+=5;
+        score+=Math.min(nx,this.size-1-nx,ny,this.size-1-ny)*.01;
+        if(score>bestScore){bestScore=score;best=dir;}
+      }
+      return best;
+    }
     remove(index){if(this.state!=='planning')return null;const c=this.cells[index];this.cells[index]=null;return c;}
     rotate(index){if(this.state!=='planning'||!this.cells[index])return false;this.cells[index].dir=(this.cells[index].dir+1)%4;return true;}
     neighbors(index,diagonal=false){const x=index%this.size,y=Math.floor(index/this.size),list=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy||!diagonal&&Math.abs(dx)+Math.abs(dy)!==1)continue;const c=this.cell(x+dx,y+dy);if(c)list.push({cell:c,index:this.index(x+dx,y+dy)});}return list;}
     start(){if(this.state!=='planning')return false;const ids=this.cells.filter(Boolean).map(c=>D.byId[c.id].kind);if(!ids.includes('emitter')||!ids.includes('collector'))return false;this.score=0;this.elapsed=0;this.energy=100;this.generated=0;this.autoClock=0;this.autoRest=false;this.manualField=false;this.events=[];this.clearOrbs();this.free=this.pool.slice();this.stats={fired:0,collected:0,triggered:0,overheated:0,peak:0,cooled:0};this.state='running';this.field=null;this.hover=-1;const relays=[];
-      this.cells.forEach((c,i)=>{if(!c)return;c.heat=0;c.cooldown=0;c.barrels=D.emitterDirections(c.id,c.dir,this.bonuses.echo).map((dir,barrelIndex)=>({dir,active:0,lateralOffset:D.byId[c.id].barrelOffsets?.[barrelIndex]||0}));c.coolClock=0;c.hoverClock=0;c.flash=0;c.stored=0;c.storedCount=0;c.released=false;c.pair=null;if(c.id==='M16')relays.push(i);});for(let i=0;i+1<relays.length;i+=2){this.cells[relays[i]].pair=relays[i+1];this.cells[relays[i+1]].pair=relays[i];}return true;
+      this.cells.forEach((c,i)=>{if(!c)return;c.heat=0;c.cooldown=0;c.barrels=D.emitterLayout(c.id,c.dir,this.bonuses.echo).map(barrel=>({...barrel,active:0}));c.coolClock=0;c.hoverClock=0;c.flash=0;c.stored=0;c.storedCount=0;c.released=false;c.pair=null;if(c.id==='M16')relays.push(i);});for(let i=0;i+1<relays.length;i+=2){this.cells[relays[i]].pair=relays[i+1];this.cells[relays[i+1]].pair=relays[i];}return true;
     }
     event(type,index,value=0){if(this.events.length<160)this.events.push({type,index,value});}
     // 【修改 2026-11-28 R03】炮管归属随分光后代传递；池对象每次重新赋值。
