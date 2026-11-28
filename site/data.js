@@ -8,7 +8,7 @@
     {id:'M05',name:'超导倍增器',short:'超导',kind:'multiply',rarity:1,color:'#bded82',mult:2.2,heat:5,desc:'脉冲值 ×2.2。热量超过 60 时再 ×1.3，在熔断边缘获得额外收益。'},
     {id:'M06',name:'质能加法器',short:'质能',kind:'add',rarity:0,color:'#bded82',add:25,heat:1,desc:'脉冲值 +25。加算受到局外算力天赋加成。'},
     {id:'M07',name:'分光镜',short:'分光',kind:'split',rarity:1,color:'#b7a0ff',heat:3,desc:'向左右 90° 分裂两颗子球，继承 70% 数值、60% 剩余寿命。'},
-    {id:'M08',name:'相位折射板',short:'折射',kind:'turn',rarity:0,color:'#b7a0ff',heat:0,desc:'T 字横臂表示两侧均可进入；任意方向入射都转向箭头出口。双击旋转出口，导向逻辑不变。'},
+    {id:'M08',name:'相位折射板',short:'折射',kind:'turn',rarity:0,rewardWeight:2,color:'#b7a0ff',heat:0,desc:'T 字横臂表示两侧均可进入；任意方向入射都转向箭头出口。双击旋转出口，导向逻辑不变。'},
     {id:'M09',name:'磁轨加速器',short:'磁轨',kind:'accelerate',rarity:0,color:'#65d9ff',heat:1,desc:'经过时脉冲值 +40、移动速度 ×1.5（基础速度最多 12 格/秒）。更早结束生命周期，释放所属炮管并提高发射频率。'},
     {id:'M10',name:'谐振放大器',short:'谐振',kind:'aura',rarity:1,color:'#bded82',heat:0,desc:'上下左右四邻格内，每个倍增器的倍率额外 +0.4。球体可直接穿过。'},
     {id:'M11',name:'液氮冷却塔',short:'液氮',kind:'cooler',rarity:0,color:'#65d9ff',heat:0,desc:'每 0.5 秒为周围八邻格降温 4 点。超频时冷却速度提升。'},
@@ -60,11 +60,12 @@
     darkMatter:(score,cleared)=>Math.floor(Math.pow(Math.max(0,score)/100,.42)*(1+.25*cleared)),
     bonuses(ids=[],cores=0){ const b={power:1+cores,crit:0,life:0,grid:5,cooling:1.5}; for(const t of talents)if(ids.includes(t.id)) b[t.effect]=(b[t.effect]||0)+t.amount; return b; },
     drawRewards(random,round,rare=false){
-      const pool=modules.filter(m=>!['M01','M13'].includes(m.id)||round>=4).map(m=>({id:m.id,weight:[1,.8,.35,.12,.65][m.rarity]*(rare&&m.rarity>0&&m.rarity<4?1.8:1)}));
+      const pool=modules.filter(m=>!['M01','M13'].includes(m.id)||round>=4).map(m=>({id:m.id,weight:[1,.8,.35,.12,.65][m.rarity]*(m.rewardWeight||1)*(rare&&m.rarity>0&&m.rarity<4?1.8:1)}));
       const chosen=[];while(chosen.length<3&&pool.length){const total=pool.reduce((sum,m)=>sum+m.weight,0);let threshold=random()*total,index=pool.length-1;for(let i=0;i<pool.length;i++){threshold-=pool[i].weight;if(threshold<0){index=i;break;}}chosen.push(pool.splice(index,1)[0].id);}return chosen;
     },
     format(n,scientific=false){if(!Number.isFinite(n))return '—';if((scientific&&n>=1000)||n>=1e12)return n.toExponential(2).replace('+','');if(n>=1e9)return (n/1e9).toFixed(2)+' B';if(n>=1e6)return (n/1e6).toFixed(2)+' M';return Math.floor(n).toLocaleString('en-US');},
-    icon(id,echo=false){ const m=this.byId[id]; if(!m)return ''; const shapes={
+    // 【修改 2026-11-28 R11】类型图标固定，不读取炮管天赋；实际球体继续使用 emitterLayout。
+    icon(id){ const m=this.byId[id]; if(!m)return ''; const shapes={
       M04:'<path d="m20 6 14 24H6zM20 6v24M6 30l14-9 14 9"/>',
       M05:'<path d="m20 4 15 16-15 16L5 20zM20 4v32M5 20h30M13 13l14 14M27 13 13 27"/>',
       M06:'<rect x="8" y="8" width="24" height="24" rx="5"/><path d="M20 13v14M13 20h14"/>',
@@ -80,7 +81,7 @@
       M16:'<ellipse cx="20" cy="20" rx="9" ry="16"/><ellipse cx="20" cy="20" rx="4" ry="10"/><path d="M4 20h9m14 0h9m-5-4 5 4-5 4"/>'};
       let shape=shapes[id],barrelLabel='';
       if(m.kind==='emitter'){
-        const barrels=this.emitterLayout(id,0,echo),front=barrels.filter(b=>b.dir===0),height=Math.max(16,front.length*8+4),top=20-height/2;
+        const barrels=this.emitterLayout(id,0,false),front=barrels.filter(b=>b.dir===0),height=Math.max(16,front.length*8+4),top=20-height/2;
         shape='<rect x="8" y="'+top+'" width="12" height="'+height+'" rx="1"/>'+barrels.map((b,i)=>{
           const y=Number((20+b.lateralOffset*32).toFixed(2));
           return '<path data-barrel-index="'+i+'" data-barrel-direction="'+b.dir+'" data-barrel-offset="'+b.lateralOffset+'" transform="rotate('+b.dir*90+' 20 20)" d="M20 '+y+'H34m-5-3 5 3-5 3"/>';

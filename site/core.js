@@ -69,6 +69,22 @@
       }
       return best;
     }
+    // 【修改 2026-11-28 R10】批量移动先完整验证，再一次性迁移；不覆盖非选中模块。
+    groupTargets(indices,dx,dy){
+      if(this.state!=='planning'||!Array.isArray(indices)||!indices.length||!Number.isInteger(dx)||!Number.isInteger(dy))return null;
+      const source=new Set(indices);if(source.size!==indices.length)return null;const targets=[];
+      for(const index of indices){
+        if(!Number.isInteger(index)||index<0||index>=this.cells.length||!this.cells[index])return null;
+        const x=index%this.size+dx,y=Math.floor(index/this.size)+dy;
+        if(x<0||y<0||x>=this.size||y>=this.size)return null;
+        const target=this.index(x,y);if(this.cells[target]&&!source.has(target))return null;targets.push(target);
+      }
+      return targets;
+    }
+    moveGroup(indices,dx,dy){
+      const targets=this.groupTargets(indices,dx,dy);if(!targets)return false;
+      const cells=indices.map(index=>this.cells[index]);indices.forEach(index=>this.cells[index]=null);targets.forEach((index,i)=>this.cells[index]=cells[i]);return targets;
+    }
     remove(index){if(this.state!=='planning')return null;const c=this.cells[index];this.cells[index]=null;return c;}
     rotate(index){if(this.state!=='planning'||!this.cells[index])return false;this.cells[index].dir=(this.cells[index].dir+1)%4;return true;}
     neighbors(index,diagonal=false){const x=index%this.size,y=Math.floor(index/this.size),list=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy||!diagonal&&Math.abs(dx)+Math.abs(dy)!==1)continue;const c=this.cell(x+dx,y+dy);if(c)list.push({cell:c,index:this.index(x+dx,y+dy)});}return list;}
