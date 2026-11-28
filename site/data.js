@@ -16,7 +16,7 @@
     {id:'M13',name:'黑洞奇点',short:'奇点',kind:'blackhole',rarity:3,color:'#b7a0ff',heat:8,desc:'吞噬并存储最多 10 颗脉冲。倒计时剩 3 秒时，沿朝向喷发合并超级球。'},
     {id:'M14',name:'核心收集器',short:'收集',kind:'collector',rarity:4,color:'#ffc078',heat:0,desc:'将进入的脉冲数值计入本轮得分。任何方向的球都能被收集。'},
     {id:'M15',name:'过载保险丝',short:'保险',kind:'fuse',rarity:1,color:'#ffc078',heat:0,desc:'保护四邻格模块不熔断。每次保护扣除当前溢出分的 5%。'},
-    {id:'M16',name:'维度中继站',short:'中继',kind:'relay',rarity:2,color:'#b7a0ff',heat:2,desc:'奖励给予一对中继站。配对传送，保留方向和 90% 数值。'}
+    {id:'M16',name:'维度中继站',short:'中继',kind:'relay',rarity:2,color:'#b7a0ff',heat:2,desc:'一件中继分入口 / 出口两个格，入口按箭头方向接球，传送后按出口箭头发出，保留 90% 数值。两端分别旋转，回收任一端整件回仓库。'}
   ];
   // 【修改 2026-11-28 R09】有出口 / 入射方向图示的模块参与部署朝向推荐。
   for(const m of modules)m.directional=['emitter','turn','split','accelerate','blackhole','relay'].includes(m.kind);
@@ -46,7 +46,16 @@
   const previousByBranch={};
   for(const t of talents){const previous=previousByBranch[t.branch];if(previous)t.requires=[...new Set([previous,...t.requires])];previousByBranch[t.branch]=t.id;}
   for(const t of talents)t.timing=['speed5','instant','rare','prestige'].includes(t.effect)?'immediate':'planning';
-  const api = { modules, talents, byId:Object.fromEntries(modules.map(m=>[m.id,m])), rarity:['普通','稀有','史诗','传说','核心'],
+  // Combat knobs live here so the unmodified engine and Node tests share the same defaults.
+  const rules={quotaBase:100,quotaGrowth:2.85,lateStart:6,lateSlope:.15,duration:15,initialLife:8,
+    cooling:1.5,auraBonus:.4,hotThreshold:60,hotMultiplier:1.3,prismLifeCost:1,
+    accelerationAdd:40,accelerationFactor:1.5,speedCap:12,splitValue:.7,splitLife:.6,
+    criticalThreshold:.1,criticalMultiplier:2.5,blackholeCapacity:10,blackholeLastSeconds:3,
+    relayRetention:.9,coolerInterval:.5,coolerAmount:4,overheat:100,fuseReset:70,fusePenalty:.05,
+    cooldown:2.5,recoveryHeat:55,hoverAmount:15,hoverInterval:.35,hoverEnergy:3,
+    fieldRadius:1.5,fieldSpeed:1.65,fieldValue:1.1,energyDrain:12,energyRecovery:6,
+    collectionSpeedGain:.005,collectionSpeedCap:.45};
+  const api = { rules, roundQuotas:null, modules, talents, byId:Object.fromEntries(modules.map(m=>[m.id,m])), rarity:['普通','稀有','史诗','传说','核心'],
     emitterDirections(id,dir=0,echo=false){const m=this.byId[id];if(!m||m.kind!=='emitter')return [];const directions=m.barrels.map(offset=>(dir+offset)%4);if(echo)directions.push(dir);return directions;},
     // 【修改 2026-11-28 R06】同方向炮管按实际数量均匀分散，供模拟归属与图标共同使用。
     emitterLayout(id,dir=0,echo=false){
@@ -56,15 +65,24 @@
     },
     // 只保留前置完整的唯一已购节点；顺序扫描可级联撤销后续非法节点。
     repairTalents(ids=[],won=false){const owned=new Set(ids),kept=new Set();for(const t of talents)if(owned.has(t.id)&&t.requires.every(id=>kept.has(id))&&(t.id!=='prestige'||won))kept.add(t.id);const removed=talents.filter(t=>owned.has(t.id)&&!kept.has(t.id));return {talents:[...kept],removed:removed.map(t=>t.id),refund:removed.reduce((sum,t)=>sum+t.cost,0)};},
-    quota:r=>100*Math.pow(2.85,r-1)*(1+.15*Math.max(0,r-6)),
+    quota:r=>api.roundQuotas?.[r-1]??(rules.quotaBase*Math.pow(rules.quotaGrowth,r-1)*(1+rules.lateSlope*Math.max(0,r-rules.lateStart))),
     darkMatter:(score,cleared)=>Math.floor(Math.pow(Math.max(0,score)/100,.42)*(1+.25*cleared)),
-    bonuses(ids=[],cores=0){ const b={power:1+cores,crit:0,life:0,grid:5,cooling:1.5}; for(const t of talents)if(ids.includes(t.id)) b[t.effect]=(b[t.effect]||0)+t.amount; return b; },
+    bonuses(ids=[],cores=0){ const b={power:1+cores,crit:0,life:0,grid:5,cooling:rules.cooling}; for(const t of talents)if(ids.includes(t.id)) b[t.effect]=(b[t.effect]||0)+t.amount; return b; },
     drawRewards(random,round,rare=false){
-      const pool=modules.filter(m=>!['M01','M13'].includes(m.id)||round>=4).map(m=>({id:m.id,weight:[1,.8,.35,.12,.65][m.rarity]*(m.rewardWeight||1)*(rare&&m.rarity>0&&m.rarity<4?1.8:1)}));
+      const pool=modules.filter(m=>!['M01','M13'].includes(m.id)||round>=4).map(m=>({id:m.id,weight:[1,.8,.35,.12,.65][m.rarity]*(m.rewardWeight??1)*(rare&&m.rarity>0&&m.rarity<4?1.8:1)})).filter(m=>m.weight>0);
       const chosen=[];while(chosen.length<3&&pool.length){const total=pool.reduce((sum,m)=>sum+m.weight,0);let threshold=random()*total,index=pool.length-1;for(let i=0;i<pool.length;i++){threshold-=pool[i].weight;if(threshold<0){index=i;break;}}chosen.push(pool.splice(index,1)[0].id);}return chosen;
     },
     format(n,scientific=false){if(!Number.isFinite(n))return '—';if((scientific&&n>=1000)||n>=1e12)return n.toExponential(2).replace('+','');if(n>=1e9)return (n/1e9).toFixed(2)+' B';if(n>=1e6)return (n/1e6).toFixed(2)+' M';return Math.floor(n).toLocaleString('en-US');},
     // 【修改 2026-11-28 R11】类型图标固定，不读取炮管天赋；实际球体继续使用 emitterLayout。
+    // R15：只在棋盘区分端点及折射侧入口，仓库/图鉴保持原图标。
+    boardIcon(c,arrivals=new Set()){
+      if(c.id==='M08'){
+        const left=arrivals.has((c.dir+1)%4),right=arrivals.has((c.dir+3)%4);
+        return '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 24h30M20 24V7m-5 5 5-5 5 5"/><path data-inlet="left" class="'+(left?'active-inlet':'idle-inlet')+'" d="M10 19l5 5-5 5"/><path data-inlet="right" class="'+(right?'active-inlet':'idle-inlet')+'" d="M30 19l-5 5 5 5"/></svg>';
+      }
+      if(c.id==='M16')return '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="20" cy="20" rx="7" ry="15"/><ellipse cx="20" cy="20" rx="3" ry="9"/>'+(c.relayRole==='in'?'<path data-relay-role="in" d="M2 20h11m-5-5 5 5-5 5"/>':'<path data-relay-role="out" d="M27 20h11m-5-5 5 5-5 5"/>')+'</svg>';
+      return this.icon(c.id);
+    },
     icon(id){ const m=this.byId[id]; if(!m)return ''; const shapes={
       M04:'<path d="m20 6 14 24H6zM20 6v24M6 30l14-9 14 9"/>',
       M05:'<path d="m20 4 15 16-15 16L5 20zM20 4v32M5 20h30M13 13l14 14M27 13 13 27"/>',
