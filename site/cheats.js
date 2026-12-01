@@ -14,13 +14,13 @@ function reference(round){
   }
   return {size:9,cells,bonuses:fullBonuses(),round,k,lanes};
 }
-function simulate(layout,seed){const r=new Reactor({size:layout.size,bonuses:layout.bonuses,seed});r.round=layout.round;layout.cells.forEach((c,i)=>{if(c){r.place(i,c.id,c.dir);if(c.id==='M16'){r.cells[i].relayId=c.relayId;r.cells[i].relayRole=c.relayRole;}}});r.resolve();return {score:r.score,overheated:r.stats.overheated,peak:r.stats.peak};}
+function simulate(layout,seed){const r=new Reactor({size:layout.size,bonuses:layout.bonuses,seed});r.round=layout.round;r.scrap=layout.scrap||0;r.upgrades={...r.upgrades,...layout.upgrades};layout.cells.forEach((c,i)=>{if(c){r.place(i,c.id,c.dir);if(c.id==='M16'){r.cells[i].relayId=c.relayId;r.cells[i].relayRole=c.relayRole;}}});r.resolve();return {score:r.score,overheated:r.stats.overheated,peak:r.stats.peak};}
 function forecast(layout,seed){return simulate(layout,seed).score;}
 // A bounded heuristic, not an exhaustive solver: build short parallel chains, evaluate
 // add/multiply order and lane lengths using the exact engine. Never mint inventory.
 function optimize(reactor,inventory){
   const available=[...inventory,...reactor.inventoryUnits()];
-  let best={size:reactor.size,cells:reactor.cells.map(c=>reactor.cellRecord(c)),bonuses:{...reactor.bonuses},round:reactor.round};
+  let best={size:reactor.size,cells:reactor.cells.map(c=>reactor.cellRecord(c)),bonuses:{...reactor.bonuses},upgrades:{...reactor.upgrades},scrap:reactor.scrap,round:reactor.round};
   let score=forecast(best,reactor.seed),tested=1;
   for(const length of [2,3,4,5,6,7,8].filter(n=>n<reactor.size))for(const reverse of [false,true]){
     const stock=available.slice(),cells=Array(reactor.size**2).fill(null),n=reactor.size;
@@ -32,7 +32,7 @@ function optimize(reactor,inventory){
         const priority={M09:0,M06:1,M05:2,M04:3,M12:4};return (priority[a]-priority[b])*(reverse?-1:1);
       }).slice(0,length-1);
       // Account for prism's additional lifetime loss; leave no dead-end chains.
-      while(enhancers.length+1+enhancers.filter(id=>id==='M04').length*D.rules.prismLifeCost>D.rules.initialLife+reactor.bonuses.life)enhancers.pop();
+      while(enhancers.length*D.rules.processingCost+enhancers.filter(id=>id==='M04').length*D.rules.prismLifeCost>D.rules.initialLife+reactor.bonuses.life)enhancers.pop();
       enhancers.forEach((id,x)=>{take(id);cells[y*n+x+1]={id,dir:0};});cells[y*n+enhancers.length+1]={id:'M14',dir:0};
     }
     for(const support of ['M10','M11','M15'])while(stock.includes(support)){
@@ -48,7 +48,7 @@ function optimize(reactor,inventory){
       }
       if(at<0)break;take(support);cells[at]={id:support,dir:0};
     }
-    const candidate={size:n,cells,bonuses:{...reactor.bonuses},round:reactor.round},result=forecast(candidate,reactor.seed);tested++;
+    const candidate={size:n,cells,bonuses:{...reactor.bonuses},upgrades:{...reactor.upgrades},scrap:reactor.scrap,round:reactor.round},result=forecast(candidate,reactor.seed);tested++;
     if(result>score){score=result;best=candidate;}
   }
   const unused=available.slice(),usedRelays=new Set();best.cells.forEach(c=>{if(c){if(c.id==='M16'){if(usedRelays.has(c.relayId))return;usedRelays.add(c.relayId);}const i=unused.indexOf(c.id);if(i<0)throw Error('库存不足');unused.splice(i,1);}});
