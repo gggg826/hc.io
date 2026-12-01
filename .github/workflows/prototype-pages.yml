@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p _site
-          cp site/index.html site/style.css site/data.js site/core.js site/app.js site/balance.html site/balance.js site/balance-editor.js site/cheats.js _site/
+          cp site/index.html site/style.css site/data.js site/core.js site/app.js site/balance.html site/balance.js site/balance-editor.js site/cheats.js site/candidate-profile.js site/field-view.js site/orb-burst-view.js site/sandbox.html site/sandbox-model.js site/sandbox-app.js _site/
           touch _site/.nojekyll
           if [ -f site/CNAME ]; then
             cp site/CNAME _site/CNAME

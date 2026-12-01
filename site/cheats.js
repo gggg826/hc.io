@@ -32,7 +32,7 @@ function optimize(reactor,inventory){
         const priority={M09:0,M06:1,M05:2,M04:3,M12:4};return (priority[a]-priority[b])*(reverse?-1:1);
       }).slice(0,length-1);
       // Account for prism's additional lifetime loss; leave no dead-end chains.
-      while(enhancers.length*D.rules.processingCost+enhancers.filter(id=>id==='M04').length*D.rules.prismLifeCost>D.rules.initialLife+reactor.bonuses.life)enhancers.pop();
+      while((D.rules.lifePerStep?enhancers.length+1:enhancers.length*D.rules.processingCost+enhancers.filter(id=>id==='M04').length*D.rules.prismLifeCost)>D.rules.initialLife+reactor.bonuses.life)enhancers.pop();
       enhancers.forEach((id,x)=>{take(id);cells[y*n+x+1]={id,dir:0};});cells[y*n+enhancers.length+1]={id:'M14',dir:0};
     }
     for(const support of ['M10','M11','M15'])while(stock.includes(support)){

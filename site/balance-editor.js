@@ -14,7 +14,7 @@ function render(){
   $('rule-fields').innerHTML=Object.keys(B.defaults.rules).filter(k=>!quotaKeys.includes(k)).map(k=>field('rules.'+k,B.labels[k],draft.rules[k],B.ruleSpec(k))).join('');
   const names={value:'基础发射值',speed:'球速 / 格每秒',mult:'基础倍率',add:'固定加算',heat:'单次热量',rewardWeight:'奖励相对权重'};
   $('module-fields').innerHTML=D.modules.filter(m=>m.id!=='M14').map(m=>`<fieldset><legend>${m.id} / ${m.name}</legend>${m.id==='M08'?'<small>基础布线，不参与奖励抽取</small>':''}${Object.entries(draft.modules[m.id]).filter(([k])=>m.id!=='M08'||k!=='rewardWeight').map(([k,v])=>field('modules.'+m.id+'.'+k,names[k],v,{min:k==='speed'?.01:0,max:k==='speed'||k==='rewardWeight'?100:1e6})).join('')}</fieldset>`).join('');
-  $('talent-fields').innerHTML=D.talents.filter(t=>draft.talents[t.id]).map(t=>field('talents.'+t.id+'.amount',t.name+' / '+({power:'额外算力',crit:'暴击率',life:'额外加工预算',cooling:'每秒散热'}[t.effect]),draft.talents[t.id].amount,{min:0,max:t.effect==='crit'?1:t.effect==='life'?29:100,step:t.effect==='life'?1:'any'})).join('');
+  $('talent-fields').innerHTML=D.talents.filter(t=>draft.talents[t.id]).map(t=>field('talents.'+t.id+'.amount',t.name+' / '+({power:'额外算力',crit:'暴击率',life:'额外移动寿命',cooling:'每秒散热'}[t.effect]),draft.talents[t.id].amount,{min:0,max:t.effect==='crit'?1:t.effect==='life'?29:100,step:t.effect==='life'?1:'any'})).join('');
   $('individual-quotas').checked=!!draft.roundQuotas;
   $('quota-table').innerHTML=Array.from({length:12},(_,i)=>`<tr><th>${i+1}</th><td>${fmt(originalQuota(i+1))}</td><td><input aria-label="第 ${i+1} 轮自定义目标" type="number" data-path="roundQuotas.${i}" min="1" max="1000000000000000" step="any" value="${quota(i+1,draft)}" ${draft.roundQuotas?'':'disabled'}></td><td id="growth-${i}"></td></tr>`).join('');
   document.querySelectorAll('[data-path]').forEach(input=>input.addEventListener('input',()=>{
@@ -40,6 +40,8 @@ function apply(){clearTimeout(timer);try{draft=B.persist(localStorage,draft);B.a
 $('apply-balance').onclick=apply;
 $('live-sync').onchange=()=>{clearTimeout(timer);if($('live-sync').checked)apply();};
 $('individual-quotas').onchange=()=>{clearTimeout(timer);draft.roundQuotas=$('individual-quotas').checked?Array.from({length:12},(_,i)=>formulaQuota(i+1,draft)):null;render();changed();};
+$('r19-balance').onclick=()=>{draft=B.validate(B.defaults);render();apply();};
+$('previous-balance').onclick=()=>{draft=B.previous();render();apply();};
 $('candidate-balance').onclick=()=>{draft=B.candidate();render();apply();};
 $('reset-balance').onclick=()=>{if(!confirm('恢复全部原始参数？当前配置将覆盖，建议先导出备份。'))return;draft=B.validate(B.defaults);render();apply();};
 $('export-balance').onclick=()=>{try{const config=B.validate(draft),url=URL.createObjectURL(new Blob([JSON.stringify(config,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='hyper-core-balance.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){message('导出失败：'+e.message);}};
