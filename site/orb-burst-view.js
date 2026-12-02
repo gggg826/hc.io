@@ -23,5 +23,24 @@ function create(){
     get count(){return bursts.length;}
   };
 }
-root.HyperOrbBurst={create,MAX_BURSTS,DURATION};if(typeof module!=='undefined')module.exports=root.HyperOrbBurst;
+// Score feedback is visual only: batch hits at one collector without dropping score.
+const MAX_SCORES=64,SCORE_DURATION=.8;
+function createScores(){
+ const scores=[];
+ return {
+  add(event,size){if(event?.type!=='score'||!Number.isFinite(event.value)||event.value<0||!Number.isInteger(event.index)||event.index<0||event.index>=size*size)return;
+   const recent=scores.find(s=>s.index===event.index&&s.age<.12);
+   if(recent){recent.value+=event.value;return;}
+   if(scores.length===MAX_SCORES)scores.shift();
+   scores.push({index:event.index,x:event.index%size+.5,y:Math.floor(event.index/size)+.5,value:event.value,age:0});
+  },
+  update(dt){if(!Number.isFinite(dt)||dt<=0)return;for(let i=scores.length-1;i>=0;i--){scores[i].age+=dt;if(scores[i].age>=SCORE_DURATION)scores.splice(i,1);}},
+  draw(ctx,cellSize,reduced=false){if(!scores.length||!Number.isFinite(cellSize)||cellSize<=0)return;
+   ctx.save();ctx.font='bold '+Math.max(11,Math.min(18,cellSize*.32))+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffc078';ctx.strokeStyle='#08121c';ctx.lineWidth=3;
+   for(const s of scores){const t=s.age/SCORE_DURATION,x=s.x*cellSize,y=s.y*cellSize-(reduced?0:t*cellSize*.65),text='+'+(s.value>=1e6?s.value.toExponential(2):s.value.toLocaleString('zh-CN',{maximumFractionDigits:2}));ctx.globalAlpha=1-t;ctx.strokeText(text,x,y);ctx.fillText(text,x,y);}ctx.restore();
+  },
+  clear(){scores.length=0;},get count(){return scores.length;}
+ };
+}
+root.HyperOrbBurst={create,MAX_BURSTS,DURATION,createScores,MAX_SCORES,SCORE_DURATION};if(typeof module!=='undefined')module.exports=root.HyperOrbBurst;
 })(typeof window!=='undefined'?window:globalThis);

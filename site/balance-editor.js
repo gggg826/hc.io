@@ -36,10 +36,11 @@ function changed(){
   clearTimeout(timer);preview();
   try{B.validate(draft);message('有效修改待应用。');if($('live-sync').checked)timer=setTimeout(apply,350);}catch(e){message('未同步：'+e.message);}
 }
-function apply(){clearTimeout(timer);try{draft=B.persist(localStorage,draft);B.apply(draft);message('已保存并同步 · '+new Date().toLocaleTimeString('zh-CN')+' · 玩法构筑时立即生效，进行中的轮次延后生效。');}catch(e){message('未同步：'+e.message);}}
+function apply(){clearTimeout(timer);try{draft=B.persist(localStorage,draft);B.apply(draft);message('已保存并同步 '+B.profile+' 配置 · '+new Date().toLocaleTimeString('zh-CN')+' · 玩法构筑时立即生效，进行中的轮次延后生效。');}catch(e){message('未同步：'+e.message);}}
 $('apply-balance').onclick=apply;
 $('live-sync').onchange=()=>{clearTimeout(timer);if($('live-sync').checked)apply();};
 $('individual-quotas').onchange=()=>{clearTimeout(timer);draft.roundQuotas=$('individual-quotas').checked?Array.from({length:12},(_,i)=>formulaQuota(i+1,draft)):null;render();changed();};
+$('r21-balance').onclick=()=>{draft=B.r21();render();apply();message('已应用并同步 R21 数值整改候选：重复增益递减、谐振封顶、可靠黑洞、温区冷却、局部保险、临界热启动与炮管热量归一化。进行中的正式轮次延后到下一构筑生效；真人平衡待反馈。');};
 $('r19-balance').onclick=()=>{draft=B.validate(B.defaults);render();apply();};
 $('previous-balance').onclick=()=>{draft=B.previous();render();apply();};
 $('candidate-balance').onclick=()=>{draft=B.candidate();render();apply();};

@@ -303,11 +303,13 @@ window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(e.target.
 $('export-save').onclick=()=>{if(reactor.testRun)return toast('请先退出秘籍测试，再导出原局存档。');save();const data={mechanicsVersion:3,meta,run:['planning','running'].includes(reactor.state)?reactor.snapshot():reactor.state==='result'&&reactor.passed?reactor.snapshot():null,inventory,pending};const blob=new Blob([envelope(data)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hyper-core-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};$('import-save').onchange=async e=>{if(reactor.testRun){e.target.value='';return toast('请先退出秘籍测试，再导入存档。');}const f=e.target.files[0];if(!f)return;try{if(f.size>2e6)throw Error('存档文件过大');const s=validSave(await f.text());if(!confirm('导入将覆盖当前进度，确定继续？'))return;meta={...defaultMeta(),...s.meta,settings:{...defaultMeta().settings,...s.meta.settings}};pending=s.pending;inventory=s.inventory||[];relayPlacement=null;multiSelection.clear();selected=-1;selectedStock=null;clearDrag();releasePointer();if(speed===5&&!D.bonuses(meta.talents).speed5)speed=1;$$('[data-speed]').forEach(b=>b.classList.toggle('active',+b.dataset.speed===speed));if(s.run){reactor=Reactor.restore(s.run,D.bonuses(meta.talents,meta.cores));applyTalentUpgrades();rewardHandled=reactor.state==='result';renderAll();save();if(pending)showReward();}else newRun();$('help-dialog').close();toast('存档已导入。'+refundNotice(s));}catch(err){toast('导入失败：'+err.message);}finally{e.target.value='';}};
 
 function renderBalanceStatus(){
-  $('balance-status').textContent=(reactor?.testRun?'参考秘籍测试 · 不保存进度 / 不发奖励 · ':'')+(queuedBalance?'调参已收到 · 下一次构筑生效':B.custom?'自定义数值已启用 · 同源网页同步':'原始数值 · 可在独立调参页修改');
+  $('balance-status').textContent=(reactor?.testRun?'参考秘籍测试 · 不保存进度 / 不发奖励 · ':'')+(queuedBalance?'调参已收到 · 下一次构筑生效':B.custom?B.profile+' 数值已启用 · 同源网页同步':'R19 原始数值 · 可在独立调参页应用R21候选');
 }
 function applyQueuedBalance(refresh=true){
   if(!queuedBalance)return false;
   B.apply(queuedBalance);queuedBalance=null;
+  // R23: rollback must update the existing reactor, not only the shared rule object.
+  if(reactor?.state==='planning'){reactor.simulation.stepLife=!!D.rules.lifePerStep;reactor.roundDuration=null;reactor.planningKey=null;reactor.planningAnalysis=null;}
   if(refresh&&reactor){if(reactor.testRun)reactor.applyBonuses(C.reference(reactor.round).bonuses);else applyTalentUpgrades();}
   return true;
 }

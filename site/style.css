@@ -77,3 +77,6 @@
 
 /* R19：试玩候选反馈。 */
 .reward-fit{display:block;color:var(--cyan);font-size:10px;margin:8px 0}.control-deck #stable-skip{font-size:11px;white-space:nowrap}
+
+/* R21: touch editing never scrolls the board; inventory remains scrollable. */
+#sandbox-board{touch-action:none}#sandbox-cells .touch-drag-source{opacity:.5}#sandbox-cells .touch-drag-target{outline:2px solid var(--cyan,#65d9ff);outline-offset:-2px}
