@@ -17,8 +17,8 @@ function rebuild(layout=S.snapshot(b.actual),notice='实验已准备，旧统计
 }
 function edited(){const layout=S.snapshot(b.actual);rebuild(layout,'布局已更新；运行和对照统计重新开始。');}
 function deploy(index,id){if(b.actual.state!=='planning')return msg('先停止并编辑，不能改正在运行的盘面。');const r=b.actual;
- if(id==='M16'){if(r.cells[index])return msg('中继需要两个空格。');if(relayEntry===null){relayEntry=index;renderBoard();return msg('入口已选，请再点一个空格放出口；Esc取消。');}if(index===relayEntry)return msg('两个端点不能重合。');if(!r.placeRelay(relayEntry,index,0,0))return msg('端点放置失败。');relayEntry=null;}
- else{r.removeUnit(index);r.place(index,id,0);}edited();
+ if(id==='M16'){if(r.cells[index])return msg('中继需要两个空格。');if(relayEntry===null){relayEntry=index;renderBoard();return msg('入口已选，请再点一个空格放出口；Esc取消。');}if(index===relayEntry)return msg('两个端点不能重合。');if(!r.placeRelay(relayEntry,index,0,0))return msg('端点放置失败。');r.orientDeployed([relayEntry,index]);relayEntry=null;}
+ else{r.removeUnit(index);r.place(index,id,0);r.orientDeployed(index);}edited();
 }
 function click(index){if(b.actual.state!=='planning')return;if(selected&&!b.actual.cells[index])deploy(index,selected);else{selectedCell=index;renderBoard();}}
 function rotateCell(index){if(b.actual.state!=='planning'||!b.actual.cells[index])return;selected=null;relayEntry=null;b.actual.rotate(index);edited();selectedCell=index;renderStock();renderBoard();}

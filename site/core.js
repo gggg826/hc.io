@@ -88,6 +88,8 @@
       }
       return best;
     }
+    // R24: call only from warehouse deployment, never from place/import/restore/simulation.
+    orientDeployed(indices){if(this.state!=='planning'||!D.rules.autoOrientOnDeploy)return false;this.ensureRelays();let deployed=false,handled=false;for(const index of Array.isArray(indices)?indices:[indices]){const c=this.cells[index];if(!Number.isInteger(index)||index<0||index>=this.cells.length||!c)continue;deployed=true;if(!D.byId[c.id].directional)continue;c.dir=this.suggestDirection(index,c.id);handled=true;}if(deployed){this.planningKey=this.topologyKey();this.planningAnalysis=this.analyzePlanning();}return handled;}
     // 【修改 2026-11-29 R15】实际步数及时间路线预检，无随机/得分/热量副作用。
     plannedDuration(){
       if(!D.rules.dynamicDuration)return D.rules.duration;const key=JSON.stringify([this.size,this.bonuses,D.rules,this.cells.map(c=>this.cellRecord(c))]);if(key===this.durationKey)return this.durationCached;let longest=1;this.cells.forEach((c,i)=>{if(c&&D.byId[c.id].kind==='emitter')for(const dir of new Set(D.emitterDirections(c.id,c.dir,this.bonuses.echo))){const trace=this.tracePlanning(i,dir);if(trace.reachable)longest=Math.max(longest,trace.transportTime);}});this.durationKey=key;return this.durationCached=Math.min(D.rules.durationMax,Math.max(D.rules.duration,D.rules.duration+(longest-1)*D.rules.durationPerTravel));
@@ -127,6 +129,8 @@
     refreshPlanning(){
       if(this.state!=='planning')return this.planningAnalysis;
       this.ensureRelays();const key=this.topologyKey();if(key===this.planningKey)return this.planningAnalysis;
+      // R24 strict first-deployment mode: later edits/launch only refresh the preview.
+      if(D.rules.autoOrientOnDeploy){this.planningKey=key;this.planningAnalysis=this.analyzePlanning();this.manualDirections.clear();return this.planningAnalysis;}
       const preserved=new Set(this.manualDirections);this.manualDirections.clear();const seen=new Set();let best=this.cells.map(c=>c?.dir),bestScore=-Infinity;
       for(let pass=0;pass<6;pass++){
         const signature=this.cells.map(c=>c?.dir).join(',');if(seen.has(signature))break;seen.add(signature);

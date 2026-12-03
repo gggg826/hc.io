@@ -62,7 +62,9 @@
     collectionSpeedGain:0,collectionSpeedCap:.45,
     // R23: opt-in R21 numerical candidate. Zero switches preserve R19 / old JSON behavior.
     repeatProcessing:0,repeatDecay:.25,auraDiminish:0,auraExtraBonus:.15,auraCap:.7,
-    blackholeReliable:0,blackholeFullHeat:1,coolerSmart:0,coolerMargin:5,fuseLocal:0,emitterHeatNormalized:0};
+    blackholeReliable:0,blackholeFullHeat:1,coolerSmart:0,coolerMargin:5,fuseLocal:0,emitterHeatNormalized:0,
+    // R24: first-deployment orientation defaults on; historical replay pins it off.
+    autoOrientOnDeploy:1};
   const engineering=[
     {id:'power',name:'算力扩容',desc:'发射值与固定加算 ×1.35；不会提高加工倍率。',max:5,cost:2,step:2},
     {id:'tempo',name:'并行调度',desc:'发射节拍 ×1.2；每两级每炮管多容纳 1 批脉冲。更快也会更热。',max:4,cost:3,step:2},

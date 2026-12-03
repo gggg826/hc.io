@@ -2,6 +2,7 @@
 'use strict';
 const B=window.HyperBalance,D=window.HyperData,C=window.HyperCheats,$=id=>document.getElementById(id);
 const loaded=B.load(localStorage);let draft=loaded.config||loaded,timer=null;
+const behaviorKeys=['autoOrientOnDeploy'];
 const quotaKeys=['quotaBase','quotaGrowth','lateStart','lateSlope'];
 const originalQuota=r=>B.defaults.rules.quotaBase*B.defaults.rules.quotaGrowth**(r-1)*(1+B.defaults.rules.lateSlope*Math.max(0,r-B.defaults.rules.lateStart));
 const formulaQuota=(r,c)=>c.rules.quotaBase*c.rules.quotaGrowth**(r-1)*(1+c.rules.lateSlope*Math.max(0,r-c.rules.lateStart));
@@ -10,15 +11,16 @@ const fmt=n=>Number(n).toLocaleString('zh-CN',{maximumFractionDigits:2});
 const message=text=>$('balance-message').textContent=text;
 function field(path,label,value,spec){return `<label class="balance-field"><span>${label}</span><input type="number" data-path="${path}" value="${value}" min="${spec.min}" max="${spec.max}" step="${spec.step??'any'}"></label>`;}
 function render(){
+  $('behavior-fields').innerHTML=behaviorKeys.map(k=>`<label class="balance-mode"><input type="checkbox" data-path="rules.${k}" ${draft.rules[k]?'checked':''}> ${B.labels[k]}</label>`).join('');
   $('quota-fields').innerHTML=quotaKeys.map(k=>field('rules.'+k,B.labels[k],draft.rules[k],B.ruleSpec(k))).join('');
-  $('rule-fields').innerHTML=Object.keys(B.defaults.rules).filter(k=>!quotaKeys.includes(k)).map(k=>field('rules.'+k,B.labels[k],draft.rules[k],B.ruleSpec(k))).join('');
+  $('rule-fields').innerHTML=Object.keys(B.defaults.rules).filter(k=>!quotaKeys.includes(k)&&!behaviorKeys.includes(k)).map(k=>field('rules.'+k,B.labels[k],draft.rules[k],B.ruleSpec(k))).join('');
   const names={value:'基础发射值',speed:'球速 / 格每秒',mult:'基础倍率',add:'固定加算',heat:'单次热量',rewardWeight:'奖励相对权重'};
   $('module-fields').innerHTML=D.modules.filter(m=>m.id!=='M14').map(m=>`<fieldset><legend>${m.id} / ${m.name}</legend>${m.id==='M08'?'<small>基础布线，不参与奖励抽取</small>':''}${Object.entries(draft.modules[m.id]).filter(([k])=>m.id!=='M08'||k!=='rewardWeight').map(([k,v])=>field('modules.'+m.id+'.'+k,names[k],v,{min:k==='speed'?.01:0,max:k==='speed'||k==='rewardWeight'?100:1e6})).join('')}</fieldset>`).join('');
   $('talent-fields').innerHTML=D.talents.filter(t=>draft.talents[t.id]).map(t=>field('talents.'+t.id+'.amount',t.name+' / '+({power:'额外算力',crit:'暴击率',life:'额外移动寿命',cooling:'每秒散热'}[t.effect]),draft.talents[t.id].amount,{min:0,max:t.effect==='crit'?1:t.effect==='life'?29:100,step:t.effect==='life'?1:'any'})).join('');
   $('individual-quotas').checked=!!draft.roundQuotas;
   $('quota-table').innerHTML=Array.from({length:12},(_,i)=>`<tr><th>${i+1}</th><td>${fmt(originalQuota(i+1))}</td><td><input aria-label="第 ${i+1} 轮自定义目标" type="number" data-path="roundQuotas.${i}" min="1" max="1000000000000000" step="any" value="${quota(i+1,draft)}" ${draft.roundQuotas?'':'disabled'}></td><td id="growth-${i}"></td></tr>`).join('');
   document.querySelectorAll('[data-path]').forEach(input=>input.addEventListener('input',()=>{
-    const parts=input.dataset.path.split('.');let at=draft;for(const part of parts.slice(0,-1))at=at[part];at[parts.at(-1)]=input.value===''?NaN:Number(input.value);
+    const parts=input.dataset.path.split('.');let at=draft;for(const part of parts.slice(0,-1))at=at[part];at[parts.at(-1)]=input.getAttribute('type')==='checkbox'?Number(input.checked):input.value===''?NaN:Number(input.value);
     changed();
   }));
   preview();

@@ -142,9 +142,9 @@ function deploy(index,id){
     if(!relayPlacement){relayPlacement={entry:index};selected=index;selectedStock='M16';renderBoardSelection();inspect();toast('已选择入口位置，请再点一个空格放出口；Esc 取消。');return;}
     const entry=relayPlacement.entry;if(entry===index)return toast('入口和出口需要两个不同空格。');
     if(!reactor.placeRelay(entry,index,reactor.suggestDirection(entry,id),reactor.suggestDirection(index,id))){relayPlacement=null;renderBoardSelection();inspect();return toast('中继未放置：请重新选择两个空格。');}
-    inventory.splice(at,1);relayPlacement=null;selectedStock=null;selectOnly(index);renderAll();save();toast('中继已放置：入口 / 出口分别双击旋转，回收任一端整件回仓库。');return;
+    reactor.orientDeployed([entry,index]);inventory.splice(at,1);relayPlacement=null;selectedStock=null;selectOnly(index);renderAll();save();toast('中继已放置：入口 / 出口分别双击旋转，回收任一端整件回仓库。');return;
   }
-  inventory.splice(at,1);const dir=reactor.suggestDirection(index,id),old=reactor.removeUnit(index);if(old)inventory.push(old.id);reactor.place(index,id,dir);selectOnly(index);selectedStock=null;relayPlacement=null;renderAll();save();tone(320,.06,'sine',.04);if(D.byId[id].directional)toast(D.byId[id].name+' 已自动朝'+['右','下','左','上'][reactor.cells[index].dir]+'，可双击调整。');
+  inventory.splice(at,1);const dir=reactor.suggestDirection(index,id),old=reactor.removeUnit(index);if(old)inventory.push(old.id);reactor.place(index,id,dir);reactor.orientDeployed(index);selectOnly(index);selectedStock=null;relayPlacement=null;renderAll();save();tone(320,.06,'sine',.04);if(D.byId[id].directional)toast(D.byId[id].name+' 已自动朝'+['右','下','左','上'][reactor.cells[index].dir]+'，可双击调整。');
 }
 // 【修复 2026-11-28 R04】快捷键被阶段 / 选中状态拦截时给出明确反馈。
 function rotateSelected(){
@@ -247,7 +247,7 @@ function renderGroupPreview(){$$('button[data-cell]').forEach(b=>{const hit=grou
 function finishGroupMove(index){
   const from=dragFrom.cell,dx=index%reactor.size-from%reactor.size,dy=Math.floor(index/reactor.size)-Math.floor(from/reactor.size),targets=reactor.moveGroup(dragFrom.group,dx,dy);
   if(!targets){toast('整体移动未完成：目标越界或被未选中的模块占用。');return;}
-  multiSelection=new Set(targets);selected=index;renderAll();save();toast('已整体移动 '+targets.length+' 个模块，相对位置保留，已重新检测方向。');
+  multiSelection=new Set(targets);selected=index;renderAll();save();toast('已整体移动 '+targets.length+' 个模块，相对位置保留，'+(D.rules.autoOrientOnDeploy?'朝向保持不变。':'已重新检测方向。'));
 }
 // 【修复 2026-11-29 R14】触摸不依赖原生 drag/drop 或 dblclick。
 function isTouchCompatibilityEvent(e){return !!e&&Date.now()<suppressTouchUntil&&(e.detail>0||e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents);}
@@ -307,10 +307,13 @@ function renderBalanceStatus(){
 }
 function applyQueuedBalance(refresh=true){
   if(!queuedBalance)return false;
+  const before=B.active;for(const key of ['autoOrientOnDeploy'])before.rules[key]=queuedBalance.rules[key];const behaviorOnly=JSON.stringify(before)===JSON.stringify(queuedBalance);
   B.apply(queuedBalance);queuedBalance=null;
   // R23: rollback must update the existing reactor, not only the shared rule object.
   if(reactor?.state==='planning'){reactor.simulation.stepLife=!!D.rules.lifePerStep;reactor.roundDuration=null;reactor.planningKey=null;reactor.planningAnalysis=null;}
   if(refresh&&reactor){if(reactor.testRun)reactor.applyBonuses(C.reference(reactor.round).bonuses);else applyTalentUpgrades();}
+  // R24 behavior-only updates must not reorient modules that are already on the board.
+  if(behaviorOnly&&reactor?.state==='planning'){reactor.planningKey=reactor.topologyKey();reactor.planningAnalysis=reactor.analyzePlanning();}
   return true;
 }
 window.addEventListener('storage',e=>{
