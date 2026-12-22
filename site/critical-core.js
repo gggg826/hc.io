@@ -1,17 +1,17 @@
 (function(root){'use strict';
-// R29 isolated critical reactor. Does not import or mutate the R28 simulator.
+// HYPER-CORE critical reactor core (R29 baseline, promoted to main entry in R30, geometric SVG icons added in R31).
 const STEP=.05,MAX_PARTICLES=256,MAX_DEPTH=2,MAX_AGE=10,MAX_ENERGY=1e12,DIR=[[1,0],[0,1],[-1,0],[0,-1]];
 const modules=[
-{id:'source',name:'发射核心',cost:20,role:'供能',heat:2,desc:'每0.55秒发射12能量；控棒改变当前供能与产热。'},
-{id:'add',name:'质能加算',cost:10,role:'加工',heat:1.6,desc:'经过+16；可有限升级自身增益，增加热负荷。'},
-{id:'resonator',name:'量子共振',cost:15,role:'加工',heat:3,desc:'经过×1.65；集中高值脉冲产生更高热。'},
-{id:'split',name:'有限裂变',cost:18,role:'运输',heat:3.5,requires:'fission',desc:'向两侧各分裂70%值；最多2代/每次2粒，总粒子≤256。'},
-{id:'merge',name:'汇流转向',cost:8,role:'运输',heat:1,desc:'任意入射向箭头输出，经过×1.08；多路径汇入同一收集链。免费线缆只转向。'},
-{id:'storage',name:'蓄能腔',cost:18,role:'加工',heat:2.5,requires:'storage',desc:'吞入最多8粒，每3秒把实际存量×1.7释放；SCRAM不假发未释放存量。'},
-{id:'cooler',name:'区域冷却',cost:12,role:'稳定',heat:0,desc:'给自身与四邻额外降温4/秒；冷却过度会压低热机收益。'},
-{id:'regulator',name:'中子调节',cost:10,role:'稳定',heat:0,desc:'四邻加工热×0.65，发射频率×0.8；用供能换稳定。'},
-{id:'collector',name:'能量收集',cost:10,role:'回收',heat:0,desc:'只有抵达收集器才计入待兑现；长路不扣统一寿命。'},
-{id:'heatEngine',name:'高温热机',cost:18,role:'加工',heat:3,requires:'heat',desc:'自身≥55热时×2，否则×1.1；过热仍熔毁。'}];
+{id:'source',name:'发射核心',cost:20,role:'供能',heat:2,directional:true,color:'#67d9ee',desc:'每0.55秒发射12能量；控棒改变当前供能与产热。'},
+{id:'add',name:'质能加算',cost:10,role:'加工',heat:1.6,color:'#bded82',desc:'经过+16；可有限升级自身增益，增加热负荷。'},
+{id:'resonator',name:'量子共振',cost:15,role:'加工',heat:3,color:'#8bf5a8',desc:'经过×1.65；集中高值脉冲产生更高热。'},
+{id:'split',name:'有限裂变',cost:18,role:'运输',heat:3.5,requires:'fission',color:'#c4a8ff',desc:'向两侧各分裂70%值；最多2代/每次2粒，总粒子≤256。'},
+{id:'merge',name:'汇流转向',cost:8,role:'运输',heat:1,directional:true,color:'#b7a0ff',desc:'任意入射向箭头输出，经过×1.08；多路径汇入同一收集链。免费线缆只转向。'},
+{id:'storage',name:'蓄能腔',cost:18,role:'加工',heat:2.5,requires:'storage',directional:true,color:'#ffc17a',desc:'吞入最多8粒，每3秒把实际存量×1.7释放；SCRAM不假发未释放存量。'},
+{id:'cooler',name:'区域冷却',cost:12,role:'稳定',heat:0,color:'#6be2ff',desc:'给自身与四邻额外降温4/秒；冷却过度会压低热机收益。'},
+{id:'regulator',name:'中子调节',cost:10,role:'稳定',heat:0,color:'#7be3c8',desc:'四邻加工热×0.65，发射频率×0.8；用供能换稳定。'},
+{id:'collector',name:'能量收集',cost:10,role:'回收',heat:0,color:'#ffe27a',desc:'只有抵达收集器才计入待兑现；长路不扣统一寿命。'},
+{id:'heatEngine',name:'高温热机',cost:18,role:'加工',heat:3,requires:'heat',color:'#ff8f5c',desc:'自身≥55热时×2，否则×1.1；过热仍熔毁。'}];
 const nodes=[
 {id:'fission',name:'有限裂变',cost:2,requires:[],desc:'解锁双路裂变模块（第一次机制质变）。'},
 {id:'storage',name:'周期蓄能',cost:2,requires:[],desc:'解锁蓄能释放模块（第二次机制质变）。'},
@@ -27,7 +27,20 @@ const nodes=[
 const contracts=[{id:0,name:'基础点火',target:420,minTime:6,research:3,desc:'实际回收420并运行≥6秒；任意结构。'},
 {id:1,name:'吞吐与散热',target:2100,minTime:12,research:5,desc:'实际回收2100并运行≥12秒；风险由同一热模型产生。'},
 {id:2,name:'综合临界',target:6200,minTime:20,research:7,desc:'实际回收6200并运行≥20秒；并行或蓄能都可过，不锁唯一解。'}];
-const wire={id:'wire',name:'免费转向线缆',cost:0,role:'工具',heat:0,desc:'免费定向布线：任意入射按箭头输出，不占模块制造资金。'};const byId={...Object.fromEntries(modules.map(m=>[m.id,m])),wire};
+const wire={id:'wire',name:'免费转向线缆',cost:0,role:'工具',heat:0,directional:true,color:'#9bbad0',desc:'免费定向布线：任意入射按箭头输出，不占模块制造资金。'};const byId={...Object.fromEntries(modules.map(m=>[m.id,m])),wire};
+const ICON_SHAPES={
+wire:'<path d="M13 7v26M13 20h21m-6-5 6 5-6 5"/><circle cx="13" cy="20" r="2.2"/>',
+source:'<rect x="6" y="11" width="14" height="18" rx="2"/><circle cx="13" cy="20" r="2.8"/><path d="M20 20h14m-5-4 5 4-5 4"/>',
+add:'<rect x="8" y="8" width="24" height="24" rx="5"/><path d="M20 13v14M13 20h14"/>',
+resonator:'<path d="m20 4 15 16-15 16L5 20zM20 4v32M5 20h30M13 13l14 14M27 13 13 27"/>',
+split:'<circle cx="20" cy="20" r="3.5"/><path d="M6 20h10.5M23.5 20H34M20 16.5V6m-4 4 4-4 4 4M20 23.5V34m-4-4 4 4 4-4"/>',
+merge:'<path d="M8 9l10 11L8 31M14 20h20m-6-5 6 5-6 5M21 15l4 5-4 5"/>',
+storage:'<circle cx="16" cy="20" r="9"/><circle cx="16" cy="20" r="3.4"/><path d="M16 7v4m0 18v4M25 20h10m-4-4 4 4-4 4"/>',
+cooler:'<path d="M20 4v32M6 12l28 16M6 28l28-16M16 7l4 4 4-4M16 33l4-4 4 4M7 17l5-2-1-5M29 30l-1-5 5-2M7 23l5 2-1 5M29 10l-1 5 5 2"/>',
+regulator:'<path d="m20 5 12 5v9c0 8-12 15-12 15S8 27 8 19v-9z"/><path d="M15 14v12M20 12v16M25 14v12"/>',
+collector:'<path d="m20 5 13 7v16l-13 7-13-7V12z"/><circle cx="20" cy="20" r="7"/><circle cx="20" cy="20" r="2.2"/>',
+heatEngine:'<circle cx="20" cy="20" r="14" stroke-dasharray="5 3"/><path d="m22 6-11 16h8l-2 12 12-17h-8z"/>'};
+function icon(id,dir=0){const m=byId[id],shape=ICON_SHAPES[id];if(!m||!shape)return '';const deg=m.directional&&Number.isInteger(dir)?((dir%4)+4)%4*90:0;const inner=deg?`<g transform="rotate(${deg} 20 20)">${shape}</g>`:shape;return `<svg class="mod-svg" data-icon="${id}" data-dir="${m.directional?deg/90:0}" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;}
 function fresh(){return {version:1,energy:120,research:0,nodes:[],completed:[],high:[],size:5,cells:Array(25).fill(null),runs:0,history:[],settings:{lowMotion:false,sound:false,volume:.2,assistTemp:0}};}
 function clone(v){return JSON.parse(JSON.stringify(v));}
 function plain(value){if(!value||typeof value!=='object'||Array.isArray(value))return false;const proto=Object.getPrototypeOf(value);return proto===null||proto===Object.prototype||Object.getPrototypeOf(proto)===null&&proto.constructor?.name==='Object';}
@@ -73,5 +86,5 @@ const receipt={reason,mode,contract:c.id,elapsed:this.elapsed,score:this.score,p
 save(){return clone(this.meta);}
 }
 function starter(){const r=new Reactor();r.place(10,'source');r.place(11,'add');r.place(12,'resonator');r.place(14,'collector');return r;}
-const api={Reactor,modules,wire,nodes,contracts,byId,fresh,valid,starter,STEP,MAX_PARTICLES,MAX_DEPTH,MAX_AGE,MAX_ENERGY};root.HyperCritical=api;if(typeof module!=='undefined')module.exports=api;
+const api={Reactor,modules,wire,nodes,contracts,byId,icon,fresh,valid,starter,STEP,MAX_PARTICLES,MAX_DEPTH,MAX_AGE,MAX_ENERGY};root.HyperCritical=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
